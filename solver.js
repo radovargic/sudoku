@@ -483,7 +483,7 @@ function SudokuEngineFactory() {
   function explain(N, val, solution, notes, known, maxLevel, c, d) {
     const g = geom(N), base = candidates(g, val);
     const direct = singleAt(g, val, base, c, d);
-    if (direct) return { pre: [], step: direct, cand: base, earlier: false };
+    if (direct) return { pre: [], step: direct, cand: base, earlier: false, direct: true };
     const starts = [{ cand: base }];
     if (notes && val.every((v, i) => v || (notes[i] & bit(solution[i])))) starts.unshift({ cand: base.map((m, i) => m & notes[i]) });
     if (known) for (const k of [known.lazy, known.full]) starts.push({ cand: base.map((m, i) => m & k[i]), earlier: true });
@@ -511,9 +511,10 @@ function SudokuEngineFactory() {
     return best;
   }
   // Náročnosť vysvetlenia pre hráča: 1 = vidno priamo v štvorci (alebo posledné voľné políčko),
-  // 2 = treba pozrieť riadok, stĺpec alebo samotné políčko, 3 = najprv jedno či dve ľahšie vyškrtnutia, 4 = viac alebo ťažšie.
+  // 2 = treba pozrieť riadok, stĺpec alebo samotné políčko, 3 = najviac dve ľahšie vyškrtnutia, 4 = viac alebo ťažšie.
+  // 1 a 2 idú vždy len z čísel na ploche; čo stojí na kandidátoch (aj už vyškrtnutých hráčom), má aspoň 3.
   function effort(N, x) {
-    if (x.pre.length || x.earlier) return x.pre.length <= 2 && x.pre.every((s) => s.level <= 2) && !x.earlier ? 3 : 4;
+    if (!x.direct) return x.pre.length <= 2 && x.pre.every((s) => s.level <= 2) && !x.earlier ? 3 : 4;
     return x.step.tech === 'fullHouse' || (x.step.tech === 'hiddenSingle' && x.step.units[0] >= 2 * N) ? 1 : 2;
   }
 

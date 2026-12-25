@@ -77,6 +77,8 @@ for (const diff of diffs) {
           const last = g.units.some((u) => u.includes(c) && u.every((q) => q === c || v[q]));
           assert.strictEqual(ef === 1, inBox || last);
           assert.strictEqual(ef >= 3, !E.singleAt(g, v, plain, c, d));
+          // to isté, keď má hráč kandidátov už povyškrtávaných
+          if (ef >= 3) assert.ok(E.effort(o.N, E.explain(o.N, v, r.solution, known.full, known, o.level, c, d)) >= 3);
           assert.ok(x.step.place.c === c && x.step.place.d === d);
           const cand = x.cand.slice();
           for (const s of x.pre) {

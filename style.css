@@ -91,6 +91,10 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
   position: absolute; left: 50%; top: -1px; transform: translate(-50%, -50%); z-index: 4; pointer-events: none; white-space: nowrap;
   padding: 2px 6px; border-radius: 9px; background: #14663a; color: #fff; font: 600 11px/1 system-ui, sans-serif; letter-spacing: 1px;
 }
+.pill.elim { background: #b84a00; }
+#hintText b { display: block; margin-top: 8px; }
+.leg { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+.leg .pill { position: static; transform: none; flex: none; font-size: 11px; padding: 2px 6px; letter-spacing: 1px; }
 .cell.same::before { background: rgba(47, 111, 223, .32); }
 .cell.unit::before { background: rgba(25, 163, 91, .13); }
 .cell.bad { color: var(--bad); }
