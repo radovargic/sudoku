@@ -119,6 +119,7 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
   font: 600 calc(var(--cell) * 0.25)/1 ui-monospace, "SF Mono", Menlo, monospace; color: #15803d;
 }
 .notes .nsame { background: #15803d; color: #fff; }
+.notes .ncut { color: #8490a0; text-decoration: line-through; text-decoration-color: #5d6878; text-decoration-thickness: 1.5px; }
 .notes .nsrc { background: #f9c98d; color: #5b3000; }
 .notes .ndel { background: #f3b6b1; color: #8c1d17; text-decoration: line-through; }
 
@@ -143,6 +144,7 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
 .pad .key.on { background: var(--accent); border-color: #6b9af0 #1f4fa8 #1f4fa8 #6b9af0; color: #fff; opacity: 1; }
 .key.on small { color: #fff; }
 .pad.note .key { color: #4a5669; font-size: 18px; }
+.pad.note .key.on { color: #fff; }
 
 .overlay { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(238, 241, 245, .8); border-radius: 6px; }
 .ov-box { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; width: min(340px, 92%); box-shadow: 0 6px 24px rgba(0, 0, 0, .12); }

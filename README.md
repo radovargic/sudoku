@@ -45,6 +45,12 @@ Správne číslo, ktoré sa pri doplnení ešte nedalo odvodiť technikami danej
 Riešič (`knowledge`, `certain`) vyškrtá kandidátov bez dopĺňania ďalších čísel a overí, či je číslo v políčku isté.
 Nesprávne číslo má otáznik, ak sa ešte nedalo vylúčiť (nesprávny tip), inak bodku.
 
+## Kandidáti a poznámky
+
+Kandidáti (`S.notes` pri zapnutom `S.cand`) sa vždy počítajú z plochy, preškrtnutia hráča a nápovedy sú samostatná vrstva `S.cut`.
+Vypnutie a zapnutie kandidátov vrstvu nemení; zruší ju až Reštart, alebo pre jedno políčko Zmazať.
+Pri vypnutých kandidátoch sú v `S.notes` vlastné čísla ceruzkou.
+
 ## Kód zadania
 
 Kód ako `40KA-AB93` obsahuje obtiažnosť, číslo pre generátor a kontrolný znak (`codeOf`, `parseCode`).

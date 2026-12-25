@@ -3,7 +3,7 @@
   'use strict';
 
   // Verzia aplikácie: pri vydaní zvýš spolu s ?v= v index.html a VERSION v sw.js.
-  const APP_VERSION = 'v29', APP_DATE = '2026-12-25';
+  const APP_VERSION = 'v30', APP_DATE = '2026-12-25';
 
   const E = SudokuEngineFactory();
   const $ = (id) => document.getElementById(id);
@@ -30,8 +30,8 @@
       more: 'Ďalšie možnosti', helpBtn: 'Návod',
       restart: 'Reštart', restartTitle: 'Vymazať všetko, čo ste doplnili',
       solve: 'Vyriešiť', solveTitle: 'Doplniť celé riešenie',
-      notes: 'Poznámky', notesTitle: 'Písať kandidátov ceruzkou (P)',
-      cand: 'Kandidáti', candTitle: 'Vyplniť všetkých možných kandidátov, druhý raz ich zmazať (K)',
+      notes: 'Poznámky', notesTitle: 'Preškrtávať kandidátov; bez nich písať vlastné čísla ceruzkou (P)',
+      cand: 'Kandidáti', candTitle: 'Zobraziť všetkých možných kandidátov, druhý raz ich skryť; vaše preškrtnutia ostanú (K)',
       undo: 'Späť', undoTitle: 'Vrátiť posledný ťah (Z)', redo: 'Znova', redoTitle: 'Zopakovať vrátený ťah (Y)',
       erase: 'Zmazať', eraseTitle: 'Zmazať políčko (Backspace)',
       cellsLeft: 'Zostáva doplniť', time: 'Čas', boardLabel: 'Hracia plocha', emptyCell: 'prázdne',
@@ -50,7 +50,7 @@
       statsTitle: 'Náročnosť zadania',
       stStart: 'Vyberte políčko a doplňte číslo.',
       stFast: 'Zvoľte číslo na číselníku a klikajte na políčka.', stWipe: 'Mazanie: klikajte na políčka, ktoré chcete vyprázdniť.',
-      stNote: 'Poznámky: čísla sa zapisujú ako kandidáti.',
+      stNote: 'Poznámky: čísla sa zapisujú ako kandidáti.', stCut: 'Poznámky: klik kandidáta preškrtne, druhý ho vráti.', crossed: 'preškrtnutí',
       stGuess: 'Správne, ale v tejto chvíli sa to ešte nedalo odvodiť. Bol to tip.', tip: 'tip',
       stBadGuess: 'Nesprávne, ale v tejto chvíli sa to ešte nedalo vedieť. Bol to tip.',
       stBadKnown: 'Nesprávne. Čo patrí do tohto políčka, sa už dalo odvodiť.',
@@ -79,7 +79,7 @@
       hintEarlier: 'Vychádza sa aj z toho, čo sa dalo vyškrtnúť už v predošlých ťahoch.', hintThen: 'Potom: ',
       hintLong: (n) => `… Toto číslo si vyžaduje spolu ${n} vyškrtnutí, tu sú prvé tri. Ďalej vás krok po kroku prevedie nápoveda bez zvoleného čísla.`,
       hintWrong: (n) => n === 1 ? 'Zvýraznené číslo je nesprávne. Najprv ho treba zmazať.' : `Zvýraznené čísla (${n}) sú nesprávne. Najprv ich treba zmazať.`,
-      hintMissing: 'Vo zvýraznenom políčku chýba medzi kandidátmi správne číslo. Treba doň kandidátov doplniť.',
+      hintMissing: 'Vo zvýraznenom políčku je správne číslo preškrtnuté alebo medzi kandidátmi chýba. Treba doň kandidátov vrátiť.',
       hintFix: 'Oprava',
       hintText(s, N) {
         const inU = (u) => u < N ? `v riadku ${rowName(u, N)}` : u < 2 * N ? `v stĺpci ${u - N + 1}` : `vo štvorci ${u - 2 * N + 1}`;
@@ -114,7 +114,8 @@
         <li>Klik na číslo na ploche zvolí toto číslo. Druhý klik na zvolené číslo na číselníku voľbu zruší a kliky na prázdne políčka potom nič nezapisujú, iba ich označia.</li>
         <li>V nastaveniach sa dá rýchle ovládanie vypnúť: najprv sa označí políčko a potom sa zvolí číslo.</li>
         <li><b>Šípky</b> – výber políčka, <b>1–9</b> – číslo, <b>Backspace</b> – zmazať. Funguje aj slovenská klávesnica bez Shiftu.</li>
-        <li><b>Shift + číslo</b> alebo režim <b>Poznámky</b> (<b>P</b>) – kandidát. <b>K</b> – vyplniť alebo zmazať všetkých kandidátov. Keď potom zmažete doplnené číslo, kandidáti sa vrátia; tí, ktorých ste sami vyškrtli, nie.</li>
+        <li><b>Shift + číslo</b> alebo režim <b>Poznámky</b> (<b>P</b>) – pri zapnutých kandidátoch zvolené číslo v políčku preškrtne, druhý raz ho vráti. Bez nich si takto píšete vlastné čísla ceruzkou.</li>
+        <li><b>K</b> – zobraziť alebo skryť všetkých kandidátov. Vaše preškrtnutia sú samostatná vrstva: ostanú, aj keď kandidátov vypnete a zapnete alebo doplníte a zmažete číslo. <b>Zmazať</b> na prázdnom políčku jeho preškrtnutia zruší, <b>Reštart</b> zruší všetky.</li>
         <li><b>Z</b> / <b>Y</b> – späť a znova, <b>H</b> – nápoveda, <b>Enter</b> – použiť krok nápovedy, <b>N</b> – nová hra.</li>
         <li><b>Nápoveda so zvoleným číslom</b> radí len s ním: najprv zelenou ukáže štvorce, kde sa dá hneď určiť (bodky značia náročnosť; zelený štítok = netreba kandidátov, oranžový = treba ich vyškrtávať), a po kliknutí na štvorec presné miesto aj dôvod.</li>
         <li><b>2/3</b> v rohu čísla na číselníku: zostáva doplniť tri a dve z nich sa dajú s istotou určiť už teraz, bez zapisovania iných čísel.</li>
@@ -145,8 +146,8 @@
       more: 'More options', helpBtn: 'How to play',
       restart: 'Restart', restartTitle: 'Clear everything you filled in',
       solve: 'Solve', solveTitle: 'Fill in the whole solution',
-      notes: 'Notes', notesTitle: 'Write pencil-mark candidates (P)',
-      cand: 'Candidates', candTitle: 'Fill in all possible candidates, press again to clear them (K)',
+      notes: 'Notes', notesTitle: 'Cross out candidates; without them, write your own pencil marks (P)',
+      cand: 'Candidates', candTitle: 'Show all possible candidates, press again to hide them; what you crossed out is kept (K)',
       undo: 'Undo', undoTitle: 'Take back the last move (Z)', redo: 'Redo', redoTitle: 'Repeat the undone move (Y)',
       erase: 'Erase', eraseTitle: 'Clear the cell (Backspace)',
       cellsLeft: 'Cells left', time: 'Time', boardLabel: 'Game board', emptyCell: 'empty',
@@ -165,7 +166,7 @@
       statsTitle: 'Puzzle difficulty',
       stStart: 'Select a cell and enter a number.',
       stFast: 'Choose a number on the keypad and click cells.', stWipe: 'Erasing: click the cells you want to clear.',
-      stNote: 'Notes: numbers are written as candidates.',
+      stNote: 'Notes: numbers are written as candidates.', stCut: 'Notes: a click crosses a candidate out, another brings it back.', crossed: 'crossed out',
       stGuess: 'Correct, but it could not be deduced at this point yet. It was a guess.', tip: 'guess',
       stBadGuess: 'Wrong, but there was no way to know that yet. It was a guess.',
       stBadKnown: 'Wrong. The number for this cell could already be deduced.',
@@ -228,7 +229,8 @@
         <li>Clicking a number on the board chooses that number. Click the chosen number on the keypad again to release it; clicks on empty cells then write nothing and only select them.</li>
         <li>Fast input can be turned off in Settings: you then select a cell first and choose a number after.</li>
         <li><b>Arrow keys</b> – select a cell, <b>1–9</b> – number, <b>Backspace</b> – erase.</li>
-        <li><b>Shift + number</b> or <b>Notes</b> mode (<b>P</b>) – candidate. <b>K</b> – fill in or clear all candidates. If you then clear a number you placed, its candidates come back, except those you removed yourself.</li>
+        <li><b>Shift + number</b> or <b>Notes</b> mode (<b>P</b>) – with candidates on, crosses out the chosen number in a cell, a second time brings it back. Without them you write your own pencil marks.</li>
+        <li><b>K</b> – show or hide all candidates. What you crossed out is a separate layer: it stays when you turn candidates off and on, or place and clear a number. <b>Erase</b> on an empty cell removes its crossings, <b>Restart</b> removes all.</li>
         <li><b>Z</b> / <b>Y</b> – undo and redo, <b>H</b> – hint, <b>Enter</b> – apply the hinted step, <b>N</b> – new game.</li>
         <li><b>Hint with a number chosen</b> is about that number only: it first shows in green the boxes where it can be deduced (dots mark the difficulty; a green label = no candidates needed, orange = candidates must be eliminated), and clicking a box shows the exact place and the reason.</li>
         <li><b>2/3</b> in the corner of a keypad number: three are left to place and two of them can be deduced right now, without writing any other number first.</li>
@@ -289,7 +291,7 @@
     phase: 'idle',            // idle | generating | playing | won | solved
     G: null,                  // zadanie z generátora
     val: [], notes: [],
-    cut: [],                  // kandidáti, ktorých hráč (alebo krok nápovedy) vyškrtol; po zmazaní čísla sa nevrátia
+    cut: [],                  // kandidáti, ktorých hráč (alebo krok nápovedy) preškrtol; samostatná vrstva, prežije vypnutie kandidátov
     guess: [],                // 1 = tip: pri doplnení sa číslo ešte nedalo odvodiť (správne) ani vylúčiť (nesprávne)
     known: null,              // kandidáti, ktorých sa dalo doteraz logicky vyškrtnúť
     cand: false,              // zapnuté tlačidlo Kandidáti
@@ -309,7 +311,7 @@
   function save() {
     if (!S.G || S.phase === 'generating') return;
     store.set(slot(), {
-      G: S.G, phase: S.phase, val: S.val, notes: S.notes, cut: S.cut, cand: S.cand, guess: S.guess, known: S.known,
+      G: S.G, phase: S.phase, val: S.val, notes: S.notes, cut: S.cut, layer: 1, cand: S.cand, guess: S.guess, known: S.known,
       elapsed: S.elapsed, hints: S.hints, moved: S.moved,
     });
   }
@@ -382,7 +384,8 @@
     if (saved && saved.guess) { S.guess = saved.guess; S.known = saved.known; }
     // hry uložené pred v6 stav tlačidla nemajú: zapnuté, ak sú kandidáti všade
     if (saved) S.cand = saved.cand !== undefined ? saved.cand : S.val.every((v, i) => v || S.notes[i]);
-    if (saved && saved.cut) S.cut = saved.cut;
+    // pred v30 sa do cut zapisovali aj ručné poznámky bez kandidátov, tie preškrtnutia nie sú
+    if (saved && saved.cut && (saved.layer || S.cand)) S.cut = saved.cut;
     else if (S.cand) deriveCut();
     S.status = S.phase === 'won' ? { key: 'stWon', cls: 'win', p: { t: S.elapsed, hints: S.hints, tips: tipCount() } }
       : S.phase === 'solved' ? { key: 'stSolved' } : modeStatus();
@@ -563,7 +566,7 @@
     const pill = {};                                              // bodky náročnosti patria hore do stredu štvorca
     if (green.length) for (const b of h.boxes) pill[g.units[2 * g.N + b.box][1]] = b.effort;
     const units = new Set(step ? [].concat(...step.units.map((u) => g.units[u])) : []);
-    const act = active();
+    const act = active(), all = S.cand ? E.candidates(g, S.val) : null;
     S.cells.forEach((el, i) => {
       const v = S.val[i], given = !!S.G.puzzle[i], r = g.row[i], c = g.col[i];
       const cls = ['cell'];
@@ -588,19 +591,20 @@
       }
       el.className = cls.join(' ');
       const m = v ? 0 : showCand ? showCand[i] : S.notes[i];
+      const x = v || !all ? 0 : S.cut[i] & ~m & (OPTS.Auto ? all[i] : -1);   // preškrtnuté zostáva vidieť
       if (v) el.innerHTML = `<span class="val">${v}</span>`;
-      else if (m) {
+      else if (m | x) {
         let html = '<div class="notes">';
         for (let d = 1; d <= g.N; d++) {
           const b = E.bit(d);
-          const k = !(m & b) ? '' : del[i] & b ? 'ndel' : src[i] & b ? 'nsrc' : d === act ? 'nsame' : '';
-          html += `<span class="${k}">${m & b ? d : ''}</span>`;
+          const k = x & b ? 'ncut' : !(m & b) ? '' : del[i] & b ? 'ndel' : src[i] & b ? 'nsrc' : d === act ? 'nsame' : '';
+          html += `<span class="${k}">${(m | x) & b ? d : ''}</span>`;
         }
         el.innerHTML = html + '</div>';
       } else el.innerHTML = '';
       if (pill[i]) el.insertAdjacentHTML('beforeend', pillHtml(pill[i]));
       el.setAttribute('aria-selected', i === S.sel);
-      el.setAttribute('aria-label', `${t.row} ${rowName(r, g.N)}, ${t.col} ${c + 1}: ${v ? v + (tip ? ' (' + t.tip + ')' : '') : (m ? t.cand + ' ' + E.digits(m).join(' ') : t.emptyCell)}`);
+      el.setAttribute('aria-label', `${t.row} ${rowName(r, g.N)}, ${t.col} ${c + 1}: ${v ? v + (tip ? ' (' + t.tip + ')' : '') : (m | x ? t.cand + ' ' + E.digits(m).join(' ') + (x ? ', ' + t.crossed + ' ' + E.digits(x).join(' ') : '') : t.emptyCell)}`);
     });
   }
 
@@ -737,7 +741,7 @@
     const before = snap();
     verdict = '';
     fn();
-    if (['val', 'notes'].every((k) => S[k].every((x, i) => x === before[k][i])) && S.cand === before.cand) { select(S.sel); return; }
+    if (['val', 'notes', 'cut'].every((k) => S[k].every((x, i) => x === before[k][i])) && S.cand === before.cand) { select(S.sel); return; }
     S.undo.push(before);
     S.redo = [];
     S.moved = true;
@@ -756,7 +760,7 @@
     if (S.phase === 'won') celebrate();
     save();
   }
-  const modeStatus = () => ({ key: S.wipe ? 'stWipe' : S.mode === 'note' ? 'stNote' : OPTS.Fast ? 'stFast' : 'stStart' });
+  const modeStatus = () => ({ key: S.wipe ? 'stWipe' : S.mode === 'note' ? (S.cand ? 'stCut' : 'stNote') : OPTS.Fast ? 'stFast' : 'stStart' });
 
   function win() {
     S.phase = 'won';
@@ -795,13 +799,12 @@
   // Čo v prázdnych políčkach chýba oproti všetkým možným kandidátom, to hráč vyškrtol.
   function deriveCut() {
     const all = E.candidates(geo(), S.val);
-    S.val.forEach((v, i) => { if (!v) S.cut[i] = all[i] & ~S.notes[i]; });
+    S.val.forEach((v, i) => { if (!v) S.cut[i] = (S.cut[i] & ~all[i]) | (all[i] & ~S.notes[i]); });
   }
 
   // Pri zapnutých kandidátoch ich po zmazaní čísla d vráti do políčka a d do jeho riadka, stĺpca a štvorca.
   function restoreCandidates(i, d) {
     const all = E.candidates(geo(), S.val);
-    if (!(all[i] & ~S.cut[i])) S.cut[i] = 0;             // prázdne políčko bez kandidátov by nepomohlo
     S.notes[i] = all[i] & ~S.cut[i];
     for (const p of geo().peers[i]) if (!S.val[p]) S.notes[p] |= all[p] & E.bit(d) & ~S.cut[p];
   }
@@ -819,24 +822,27 @@
     if (S.G.puzzle[i]) return;
     if (S.mode === 'note' || forceNote) {
       const b = E.bit(d);
-      if (!S.val[i]) move(() => { S.notes[i] ^= b; if (S.notes[i] & b) S.cut[i] &= ~b; else S.cut[i] |= b; });
+      if (S.val[i]) return;
+      if (!S.cand) move(() => { S.notes[i] ^= b; });                      // vlastné čísla ceruzkou
+      else if ((S.notes[i] | S.cut[i]) & b) move(() => {                  // vrstva nad kandidátmi: preškrtnúť alebo vrátiť
+        if (S.notes[i] & b) { S.notes[i] &= ~b; S.cut[i] |= b; } else { S.cut[i] &= ~b; S.notes[i] |= b & (OPTS.Auto ? E.candidates(geo(), S.val)[i] : -1); }
+      });
     } else move(() => { if (S.val[i] === d) clearValue(i); else put(i, d); });
   }
 
   function erase(i = S.sel) {
     if (i < 0 || S.G.puzzle[i]) return;
-    move(() => { if (S.val[i]) clearValue(i); else { S.cut[i] |= S.notes[i]; S.notes[i] = 0; } });
+    move(() => { if (S.val[i]) clearValue(i); else if (S.cand) { S.cut[i] = 0; S.notes[i] = E.candidates(geo(), S.val)[i]; } else S.notes[i] = 0; });
   }
 
-  // Kandidáti sú zapnutí, kým ich hráč nevypne alebo kým nejaké poznámky ostávajú.
-  const candOn = () => S.cand && S.notes.some((n, i) => n && !S.val[i]);
+  // Kandidáti sú zapnutí, kým ich hráč nevypne.
+  const candOn = () => S.cand && !S.val.every(Boolean);
 
   function fillCandidates() {
     const on = !candOn();
     move(() => {
-      S.notes = on ? E.candidates(geo(), S.val) : S.notes.map(() => 0);
+      S.notes = on ? E.candidates(geo(), S.val).map((m, i) => m & ~S.cut[i]) : S.notes.map(() => 0);
       S.cand = on;
-      S.cut = S.cut.map(() => 0);
     });
   }
 
@@ -922,7 +928,7 @@
       if (h.kind === 'wrong') for (const c of h.cells) clearValue(c);
       else if (h.kind === 'missing') { const all = E.candidates(geo(), S.val); for (const c of h.cells) { S.notes[c] = all[c]; S.cut[c] = 0; } }
       else if (h.step.place) put(h.step.place.c, h.step.place.d, true);
-      else { S.cand = true; S.notes = h.cand.slice(); for (const e of h.step.elim) S.notes[e.c] &= ~e.m; deriveCut(); }
+      else { S.cand = true; S.notes = h.cand.map((m, i) => m & ~S.cut[i]); for (const e of h.step.elim) S.notes[e.c] &= ~e.m; deriveCut(); }
     });
   }
 
