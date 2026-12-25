@@ -4,7 +4,7 @@ Hrať online: **https://radovargic.github.io/sudoku/**
 
 Statická hra (HTML + CSS + JS, bez buildu a závislostí) v štýle Mínolovky bez hádania.
 Stačí otvoriť `index.html` v prehliadači.
-Rozhranie je v angličtine (predvolené) a v slovenčine, prepína sa vpravo hore.
+Rozhranie je v angličtine (predvolené) a v slovenčine, prepína sa vpravo hore, na telefóne v ponuke ⋯.
 
 ## Aplikácia na iPhone / Android (PWA)
 
@@ -12,7 +12,10 @@ Rozhranie je v angličtine (predvolené) a v slovenčine, prepína sa vpravo hor
 2. **Android:** v Chrome ťukni na **Inštalovať** v pruhu nad hrou, alebo menu ⋮ → **Inštalovať aplikáciu**.
 
 Po prvom otvorení funguje aj **offline**.
-Aktualizácia sa stiahne na pozadí a prejaví sa pri ďalšom spustení; verzia je vpravo hore pod prepínačom jazyka.
+Aktualizácia sa stiahne na pozadí a prejaví sa pri ďalšom spustení; verzia je vpravo hore pod prepínačom jazyka, na telefóne v ponuke ⋯.
+
+Na telefóne sa celá hra zmestí na jednu obrazovku (na výšku aj na šírku) a nápoveda sa otvorí ako karta cez číselník.
+Podmienky pre telefón sú na dvoch miestach: `PHONE` a `LAND` v `app.js` a dve `@media` na konci `style.css`.
 
 ## Súbory
 

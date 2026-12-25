@@ -15,16 +15,16 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <main class="app">
-  <header class="top">
+  <header id="top" class="top">
     <div>
       <h1>Sudoku <span class="accent" data-i18n="title2">without guessing</span></h1>
       <p class="sub" data-i18n="subtitle">Every puzzle has exactly one solution and can be solved by pure logic.</p>
     </div>
-    <div class="top-right">
+    <div id="topRight" class="top-right">
       <div class="lang" role="group" aria-label="Language / Jazyk">
         <button data-lang="en" class="lang-btn">EN</button>
         <button data-lang="sk" class="lang-btn">SK</button>
@@ -50,9 +50,14 @@
       </select>
     </label>
     <button id="newGame" class="btn" data-i18n="newGame" data-i18n-title="newGameTitle"></button>
+    <button id="moreBtn" class="btn phone-only" data-i18n-aria="more" aria-expanded="false" aria-controls="more">⋯</button>
+    <div id="more" class="more">
     <button id="codeBtn" class="btn" data-i18n="code" data-i18n-title="codeTitle"></button>
     <button id="restartBtn" class="btn" data-i18n="restart" data-i18n-title="restartTitle"></button>
     <button id="solveBtn" class="btn" data-i18n="solve" data-i18n-title="solveTitle"></button>
+    <button id="optsBtn" class="btn phone-only" data-i18n="optTitle"></button>
+    <button id="helpBtn" class="btn phone-only" data-i18n="helpBtn"></button>
+    </div>
   </section>
 
   <section class="panel">
@@ -118,7 +123,7 @@
         <button id="hintClose" class="btn" data-i18n="close"></button>
       </div>
     </div>
-    <details class="stats"><summary data-i18n="optTitle"></summary>
+    <details id="opts" class="stats"><summary data-i18n="optTitle"></summary>
       <div class="opts">
         <label><input type="checkbox" id="optFast"> <span data-i18n="optFast"></span></label>
         <label><input type="checkbox" id="optRelated"> <span data-i18n="optRelated"></span></label>
@@ -134,10 +139,10 @@
     <details class="stats"><summary data-i18n="statsTitle"></summary><div id="statsText"></div></details>
   </section>
 
-  <section class="help" data-i18n-html="help"></section>
+  <section id="help" class="help" data-i18n-html="help"></section>
 </main>
-<script src="solver.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="solver.js?v=25"></script>
+<script src="app.js?v=25"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

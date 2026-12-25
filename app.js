@@ -3,7 +3,7 @@
   'use strict';
 
   // Verzia aplikácie: pri vydaní zvýš spolu s ?v= v index.html a VERSION v sw.js.
-  const APP_VERSION = 'v24', APP_DATE = '2026-12-25';
+  const APP_VERSION = 'v25', APP_DATE = '2026-12-25';
 
   const E = SudokuEngineFactory();
   const $ = (id) => document.getElementById(id);
@@ -27,6 +27,7 @@
       names: { easy: 'Ľahké', medium: 'Stredné', hard: 'Ťažké', expert: 'Expert', master: 'Majster' },
       newGame: 'Nová hra', newGameTitle: 'Nové náhodné sudoku (N)',
       hint: 'Nápoveda', hintTitle: 'Vysvetlí ďalší logický krok, druhé stlačenie ho skryje (H)',
+      more: 'Ďalšie možnosti', helpBtn: 'Návod',
       restart: 'Reštart', restartTitle: 'Vymazať všetko, čo ste doplnili',
       solve: 'Vyriešiť', solveTitle: 'Doplniť celé riešenie',
       notes: 'Poznámky', notesTitle: 'Písať kandidátov ceruzkou (P)',
@@ -141,6 +142,7 @@
       names: { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert', master: 'Master' },
       newGame: 'New game', newGameTitle: 'New random sudoku (N)',
       hint: 'Hint', hintTitle: 'Explains the next logical step, press again to hide it (H)',
+      more: 'More options', helpBtn: 'How to play',
       restart: 'Restart', restartTitle: 'Clear everything you filled in',
       solve: 'Solve', solveTitle: 'Fill in the whole solution',
       notes: 'Notes', notesTitle: 'Write pencil-mark candidates (P)',
@@ -476,8 +478,62 @@
     }
   }
 
+  // Telefón na výšku a na šírku; rovnaké podmienky má style.css.
+  const PHONE = matchMedia('(max-width: 559px)'), LAND = matchMedia('(min-width: 560px) and (max-height: 500px)');
+  // Viditeľná výška pri zobrazených lištách prehliadača, aby plocha pri posúvaní nemenila veľkosť.
+  const probe = document.createElement('div');
+  probe.className = 'probe';
+  document.body.appendChild(probe);
+  const viewH = () => probe.offsetHeight || window.innerHeight;
+
+  // Na telefóne je jazyk a verzia v ponuke ⋯, aby hore nezaberali miesto.
+  function placeMenu() {
+    const home = PHONE.matches || LAND.matches ? $('more') : $('top');
+    if ($('topRight').parentNode !== home) home.appendChild($('topRight'));
+    openMenu(false);
+  }
+  function openMenu(open) {
+    $('more').classList.toggle('open', open);
+    $('moreBtn').setAttribute('aria-expanded', open);
+  }
+  // Na telefóne nápoveda prekryje číselník, plocha nad ňou (alebo vedľa nej) zostane celá viditeľná.
+  let hintBack = -1;   // kam sa stránka vráti po zavretí nápovedy
+  function revealHint() {
+    if (!S.hint) return;
+    if (!PHONE.matches && !LAND.matches) { $('hintBox').scrollIntoView({ block: 'nearest' }); return; }
+    const need = PHONE.matches ? 200 : 0;
+    let r = $('board').getBoundingClientRect();
+    if (r.top < 0 || r.bottom > viewH() - need) {
+      if (hintBack < 0) hintBack = window.scrollY;
+      window.scrollBy(0, r.top - 4);
+    }
+    r = $('board').getBoundingClientRect();
+    const st = document.documentElement.style;
+    st.setProperty('--sheet-top', (PHONE.matches ? Math.round(r.bottom) + 6 : 0) + 'px');
+    st.setProperty('--sheet-left', (PHONE.matches ? 0 : Math.round(r.right) + 8) + 'px');
+    $('hintText').scrollTop = 0;
+  }
+
+  // Veľkosť políčka na telefóne: celá hra aj s číselníkom a nástrojmi na jednu obrazovku.
+  function fitPhone(N) {
+    const app = getComputedStyle(document.querySelector('.app')), px = (k) => parseFloat(app[k]) || 0;
+    const w = document.documentElement.clientWidth - px('paddingLeft') - px('paddingRight') - 14;
+    const bar = document.querySelector('.bar').offsetHeight + 6, ctl = document.querySelector('.controls').offsetHeight + 6;
+    const st = document.documentElement.style;
+    let room, high = 0;
+    st.setProperty('--extra', '0px');
+    if (LAND.matches) room = Math.min(viewH() - px('paddingTop') - bar - 6, w * .56);
+    else {
+      high = viewH() - px('paddingTop') - ctl - bar - document.querySelector('.side').offsetHeight - 6 - 28;
+      room = Math.min(w, Math.max(w * .8, high));
+    }
+    st.setProperty('--cell', Math.max(24, Math.min(58, Math.floor((room - 10 - N) / N))) + 'px');
+    st.setProperty('--extra', Math.max(0, Math.min(14, Math.floor((high - room) / 2))) + 'px');   // na vyššom telefóne väčšie klávesy
+  }
+
   function fit() {
     if (!S.G) return;
+    if (PHONE.matches || LAND.matches) { fitPhone(S.G.N); revealHint(); return; }
     const N = S.G.N, narrow = window.innerWidth <= 760;
     const w = document.documentElement.clientWidth - 28 - (narrow ? 14 + 15 : 26 + 40);   // vrátane miesta na písmená riadkov
     // na počítači sa plocha s číselníkom a nástrojmi zmestí na výšku okna
@@ -615,7 +671,11 @@
     const h = S.hint, t = L();
     $('hintBox').hidden = !h;
     $('hintBtn').setAttribute('aria-pressed', !!h);   // modré, kým je nápoveda otvorená
-    if (!h) return;
+    if (!h) {
+      if (hintBack >= 0) window.scrollTo(0, hintBack);
+      hintBack = -1;
+      return;
+    }
     $('hintApply').hidden = h.kind === 'none' || h.kind === 'boxes';
     if (h.kind === 'boxes') {
       $('hintLvl').textContent = t.hintFor(h.d);
@@ -833,7 +893,7 @@
     refreshMode();
     if (S.hint.kind === 'step' && S.hint.step.place) S.sel = S.hint.step.place.c;
     renderBoard(); renderPad(); renderHint(); save();
-    $('hintBox').scrollIntoView({ block: 'nearest' });
+    revealHint();
   }
   // Štvorce, v ktorých sa dá d hneď určiť, aj s políčkom (rovnaký výpočet ako počty na číselníku).
   function sureBoxes(d) {
@@ -850,7 +910,7 @@
     S.hint = { kind: 'step', d: S.hint.d, ...b.x };
     S.sel = b.c;
     renderBoard(); renderPad(); renderHint();
-    $('hintBox').scrollIntoView({ block: 'nearest' });
+    revealHint();
   }
   function closeHint() {
     if (S.hint) select(-1);   // zruší aj označenie políčka, ktoré nápoveda vybrala
@@ -1018,6 +1078,13 @@
     applyLanguage();
   }));
   window.addEventListener('resize', fit);
+  for (const m of [PHONE, LAND]) m.addEventListener('change', () => { placeMenu(); fit(); });
+  on('moreBtn', () => openMenu(!$('more').classList.contains('open')));
+  document.addEventListener('click', (e) => { if (!e.target.closest('#moreBtn, .lang')) openMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') openMenu(false); });
+  on('optsBtn', () => { $('opts').open = true; $('opts').scrollIntoView(); });
+  on('helpBtn', () => $('help').scrollIntoView());
+  placeMenu();
 
   // čas beží, len keď je hra viditeľná
   let last = performance.now();
