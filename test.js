@@ -4,7 +4,7 @@ const E = require('./solver.js');
 const assert = require('assert');
 const seeds = +process.argv[2] || 20;
 const diffs = process.argv.length > 3 ? process.argv.slice(3) : Object.keys(E.DIFF);
-const seen = {}, found = {};
+const seen = {}, found = {}, expl = { n: 0, pre: 0, earlier: 0, ms: 0, effort: [0, 0, 0, 0, 0], len: {} };
 
 for (const diff of diffs) {
   const o = E.DIFF[diff], tips = { n: 0, all: 0 }, times = [], clues = [], tries = [];
@@ -57,6 +57,49 @@ for (const diff of diffs) {
         first = false;
         v[s.place.c] = s.place.d;
       });
+    }
+
+    // nápoveda pre jedno číslo: všetko isté sa dá aj vysvetliť, len potrebnými a správnymi krokmi
+    {
+      const v = r.puzzle.slice(), rnd = E.mulberry32(seed + 1);
+      let known = null;
+      while (v.includes(0)) {
+        known = E.knowledge(o.N, v, known, o.level);
+        const sure = v.map((x, c) => c).filter((c) => !v[c] && E.certain(o.N, known, c, r.solution[c]));
+        for (const c of sure) {
+          const d = r.solution[c], t0 = Date.now(), x = E.explain(o.N, v, r.solution, null, known, o.level, c, d);
+          expl.ms = Math.max(expl.ms, Date.now() - t0);
+          assert.ok(x, `${diff}/${seed}: isté číslo bez vysvetlenia`);
+          const ef = E.effort(o.N, x), box = g.units[2 * o.N + g.box[c]];
+          expl.effort[ef]++;
+          // bodka 1 znamená: stačí pohľad na štvorec, alebo ide o posledné voľné políčko oblasti
+          const plain = E.candidates(g, v), inBox = box.every((q) => q === c || !(plain[q] & E.bit(d)));
+          const last = g.units.some((u) => u.includes(c) && u.every((q) => q === c || v[q]));
+          assert.strictEqual(ef === 1, inBox || last);
+          assert.strictEqual(ef >= 3, !E.singleAt(g, v, plain, c, d));
+          assert.ok(x.step.place.c === c && x.step.place.d === d);
+          const cand = x.cand.slice();
+          for (const s of x.pre) {
+            assert.ok(s.level <= o.level && s.elim.length);
+            // po vynechaní nepotrebných krokov musí úvaha stále platiť
+            if (/^naked|Wing$/.test(s.tech) && s.tech !== 'xWing') for (const y of s.src) assert.ok(!(cand[y.c] & ~y.m), s.tech);
+            if (/^hidden/.test(s.tech)) {
+              const m = s.ds.reduce((a, q) => a | E.bit(q), 0), cs = s.src.map((y) => y.c);
+              for (const q of g.units[s.units[0]]) assert.ok(cs.includes(q) || !(cand[q] & m), s.tech);
+            }
+            if (s.tech === 'pointing' || s.tech === 'claiming') {
+              const cs = s.src.map((y) => y.c);
+              for (const q of g.units[s.units[0]]) assert.ok(cs.includes(q) || !(cand[q] & E.bit(s.ds[0])), s.tech);
+            }
+            for (const e of s.elim) { assert.ok(!(e.m & E.bit(r.solution[e.c]))); cand[e.c] &= ~e.m; }
+          }
+          assert.ok(E.singleAt(g, v, cand, c, d), `${diff}/${seed}: vysvetlenie nestačí`);
+          expl.n++; if (x.pre.length) expl.pre++; if (x.earlier) expl.earlier++;
+          expl.len[x.pre.length] = (expl.len[x.pre.length] || 0) + 1;
+        }
+        const c = sure[Math.floor(rnd() * sure.length)];
+        v[c] = r.solution[c];
+      }
     }
 
     // hráč, ktorý dopĺňa isté políčka v ľubovoľnom poradí, sa dostane do konca bez jediného tipu
@@ -126,5 +169,6 @@ for (const diff of diffs) {
   const golden = { easy: 1946429462, medium: 1528905604, hard: 1416012238, expert: 494502774, master: 1237294104 };
   for (const diff of diffs) assert.strictEqual(hash(E.generateSync(diff, 123456789).puzzle), golden[diff], `${diff}: generátor dáva iné zadanie, zvýš GEN`);
 }
+console.log('Vysvetlenia pre jedno číslo:', JSON.stringify(expl));
 console.log('Overené výskyty techník:', JSON.stringify(found));
 console.log('OK');

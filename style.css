@@ -85,6 +85,12 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
 .cell.given { color: var(--ink); background: var(--given); }
 .cell.rel::before, .cell.same::before, .cell.unit::before { content: ""; position: absolute; inset: 0; pointer-events: none; }
 .cell.rel::before { background: rgba(47, 111, 223, .11); }
+/* štvorce, v ktorých sa dá zvolené číslo hneď určiť */
+.cell.hint-box::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(25, 163, 91, .3); }
+.pill {
+  position: absolute; left: 50%; top: -1px; transform: translate(-50%, -50%); z-index: 4; pointer-events: none; white-space: nowrap;
+  padding: 2px 6px; border-radius: 9px; background: #14663a; color: #fff; font: 600 11px/1 system-ui, sans-serif; letter-spacing: 1px;
+}
 .cell.same::before { background: rgba(47, 111, 223, .32); }
 .cell.unit::before { background: rgba(25, 163, 91, .13); }
 .cell.bad { color: var(--bad); }
@@ -184,4 +190,5 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
   .notes { inset: 1px; }
   .notes span { font-size: calc(var(--cell) * 0.29); }
 }
-@media (max-width: 480px) { .top h1 { font-size: 22px; } .sub { font-size: 14px; margin-bottom: 10px; } }
+@media (max-width: 480px) { .pill { font-size: 8px; padding: 1px 4px; letter-spacing: 0; } .code-tag { white-space: nowrap; font-size: 12px; padding: 2px 0; } .top h1 { font-size: 22px; } .sub { font-size: 14px; margin-bottom: 10px; } }
+#hintText { white-space: pre-line; }

@@ -90,6 +90,17 @@ function SudokuEngineFactory() {
   }
   const elims = (cand, cells, m) => cells.filter((c) => cand[c] & m).map((c) => ({ c, m: cand[c] & m }));
 
+  // d má v oblasti u jediné miesto c; src sú políčka s číslom d, ktoré blokujú zvyšok oblasti
+  function hiddenAt(g, val, u, c, d) {
+    const block = new Set();
+    for (const x of g.units[u]) {
+      if (val[x] || x === c) continue;
+      const p = g.peers[x].find((y) => val[y] === d);
+      if (p !== undefined) block.add(p);
+    }
+    return mk('hiddenSingle', { place: { c, d }, units: [u], src: [...block].map((x) => ({ c: x, m: 0 })) });
+  }
+
   function findSingles(g, val, cand) {
     const N = g.N;
     for (let u = 0; u < 3 * N; u++) {
@@ -106,14 +117,7 @@ function SudokuEngineFactory() {
       if (only) {
         const d = digits(only)[0];
         const c = g.units[u].find((x) => cand[x] & bit(d));
-        // políčka s číslom d, ktoré blokujú zvyšok oblasti
-        const block = new Set();
-        for (const x of g.units[u]) {
-          if (val[x] || x === c) continue;
-          const p = g.peers[x].find((y) => val[y] === d);
-          if (p !== undefined) block.add(p);
-        }
-        return mk('hiddenSingle', { place: { c, d }, units: [u], src: [...block].map((x) => ({ c: x, m: 0 })) });
+        return hiddenAt(g, val, u, c, d);
       }
     }
     for (let c = 0; c < g.C; c++) {
@@ -463,6 +467,78 @@ function SudokuEngineFactory() {
       (!!(cand[c] & bit(d)) && g.units.some((u) => u.includes(c) && u.every((x) => x === c || !(cand[x] & bit(d))))));
   }
 
+  // Dôvod, prečo d patrí práve do políčka c, ak je to z kandidátov hneď vidno (inak null).
+  function singleAt(g, val, cand, c, d) {
+    if (!(cand[c] & bit(d))) return null;
+    const us = [2 * g.N + g.box[c], g.row[c], g.N + g.col[c]];   // štvorec, riadok, stĺpec
+    for (const u of us) if (g.units[u].every((x) => x === c || val[x])) return mk('fullHouse', { place: { c, d }, units: [u] });
+    for (const u of us) if (g.units[u].every((x) => x === c || !(cand[x] & bit(d)))) return hiddenAt(g, val, u, c, d);
+    return cand[c] === bit(d) ? mk('nakedSingle', { place: { c, d } }) : null;
+  }
+
+  // Vysvetlí, prečo d patrí do c: { pre, step, cand, earlier }, alebo null.
+  // pre sú len tie vyškrtnutia, ktoré sú na to naozaj potrebné, v poradí; cand sú kandidáti pred nimi.
+  // notes = poznámky hráča (použijú sa, ak sú úplné a správne), known ako v knowledge().
+  // earlier = úvaha stojí aj na vyškrtnutiach z predošlých ťahov, ktoré sa z plochy už nedajú zopakovať.
+  function explain(N, val, solution, notes, known, maxLevel, c, d) {
+    const g = geom(N), base = candidates(g, val);
+    const direct = singleAt(g, val, base, c, d);
+    if (direct) return { pre: [], step: direct, cand: base, earlier: false };
+    const starts = [{ cand: base }];
+    if (notes && val.every((v, i) => v || (notes[i] & bit(solution[i])))) starts.unshift({ cand: base.map((m, i) => m & notes[i]) });
+    if (known) for (const k of [known.lazy, known.full]) starts.push({ cand: base.map((m, i) => m & k[i]), earlier: true });
+    // viac poradí techník, vyberie sa najkratšie vysvetlenie (všetky vedú k správnemu záveru)
+    const fs = FINDERS.filter(([lvl, fn]) => fn !== findSingles && lvl <= maxLevel).map(([, fn]) => fn);
+    const orders = [fs, fs.slice().reverse(), ...fs.slice(1).map((f) => [f, ...fs.filter((x) => x !== f)])];
+    let best = null;
+    for (const s0 of starts) {
+      if (best && s0.earlier) break;
+      for (const order of orders) {
+        const cand = s0.cand.slice(), steps = [];
+        let ok = false;
+        while (!(ok = !!singleAt(g, val, cand, c, d))) {
+          let s = null;
+          for (const fn of order) if ((s = fn(g, val, cand))) break;
+          if (!s) break;
+          applyStep(g, val, cand, s);
+          steps.push(s);
+        }
+        if (!ok) continue;
+        const r = needed(g, val, s0.cand, steps, c, d);
+        if (!best || r.pre.length < best.pre.length) best = { ...r, cand: s0.cand, earlier: !!s0.earlier };
+      }
+    }
+    return best;
+  }
+  // Náročnosť vysvetlenia pre hráča: 1 = vidno priamo v štvorci (alebo posledné voľné políčko),
+  // 2 = treba pozrieť riadok, stĺpec alebo samotné políčko, 3 = najprv jedno či dve ľahšie vyškrtnutia, 4 = viac alebo ťažšie.
+  function effort(N, x) {
+    if (x.pre.length || x.earlier) return x.pre.length <= 2 && x.pre.every((s) => s.level <= 2) && !x.earlier ? 3 : 4;
+    return x.step.tech === 'fullHouse' || (x.step.tech === 'hiddenSingle' && x.step.units[0] >= 2 * N) ? 1 : 2;
+  }
+
+  // Platí úvaha kroku s aj pri kandidátoch cand (keď sa niektoré skoršie kroky vynechajú)?
+  function holds(g, cand, s) {
+    const m = s.ds.reduce((a, d) => a | bit(d), 0), cs = s.src.map((x) => x.c);
+    if (/^naked|^xyz?Wing/.test(s.tech)) return s.src.every((x) => !(cand[x.c] & ~x.m));
+    const base = s.tech === 'skyscraper' ? 2 : /xWing|swordfish/.test(s.tech) ? s.units.length / 2 : 1;
+    return s.units.slice(0, base).every((u) => g.units[u].every((c) => cs.includes(c) || !(cand[c] & m)));
+  }
+  // Vyhodí všetky kroky, bez ktorých sa d do c dá odvodiť tiež.
+  function needed(g, val, start, steps, c, d) {
+    const works = (list) => {
+      const cand = start.slice();
+      for (const s of list) { if (!holds(g, cand, s)) return false; applyStep(g, val, cand, s); }
+      return singleAt(g, val, cand, c, d);
+    };
+    let out = steps;
+    for (let i = steps.length - 1; i >= 0; i--) {
+      const less = out.filter((s) => s !== steps[i]);
+      if (works(less)) out = less;
+    }
+    return { pre: out, step: works(out) };
+  }
+
   // ---------------------------------------------------------------- web worker
   function workerMain(scope) {
     let token = 0;
@@ -480,7 +556,7 @@ function SudokuEngineFactory() {
 
   return {
     geom, bit, count, digits, candidates, nextStep, applyStep, solveLogic, bruteForce,
-    Generator, generateSync, GEN, codeOf, parseCode, hint, knowledge, certain, workerMain, mulberry32, DIFF, LEVEL, WEIGHT, TECHS, MAX_LEVEL, FINDERS,
+    Generator, generateSync, GEN, codeOf, parseCode, hint, knowledge, certain, explain, effort, singleAt, workerMain, mulberry32, DIFF, LEVEL, WEIGHT, TECHS, MAX_LEVEL, FINDERS,
   };
 }
 
