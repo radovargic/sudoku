@@ -1,0 +1,825 @@
+/* Sudoku bez hádania / Sudoku without guessing — používateľské rozhranie. */
+(function () {
+  'use strict';
+
+  // Verzia aplikácie: pri vydaní zvýš spolu s ?v= v index.html a VERSION v sw.js.
+  const APP_VERSION = 'v15', APP_DATE = '2026-12-25';
+
+  const E = SudokuEngineFactory();
+  const $ = (id) => document.getElementById(id);
+
+  // ================================================================ texty (EN / SK)
+  const and = (a, w) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + w + ' ' + a[a.length - 1];
+
+  // ikona Zdieľať v iOS (štvorec so šípkou hore)
+  const SHARE_ICO = '<svg class="share-ico" viewBox="0 0 20 24" aria-hidden="true"><path d="M10 2v13M5.5 6.5 10 2l4.5 4.5M6.5 10H4v12h12V10h-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  const T = {
+    sk: {
+      docTitle: 'Sudoku bez hádania', title2: 'bez hádania',
+      subtitle: 'Každé zadanie má práve jedno riešenie a dá sa vyriešiť čistou logikou.',
+      settings: 'Nastavenia hry', difficulty: 'Obtiažnosť',
+      dEasy: 'Ľahké', dMedium: 'Stredné', dHard: 'Ťažké – dvojice',
+      dExpert: 'Expert – trojice, X-Wing', dMaster: 'Majster – krídla a reťaze',
+      names: { easy: 'Ľahké', medium: 'Stredné', hard: 'Ťažké', expert: 'Expert', master: 'Majster' },
+      newGame: 'Nová hra', newGameTitle: 'Nové náhodné sudoku (N)',
+      hint: 'Nápoveda', hintTitle: 'Vysvetlí ďalší logický krok, druhé stlačenie ho skryje (H)',
+      restart: 'Reštart', restartTitle: 'Vymazať všetko, čo ste doplnili',
+      solve: 'Vyriešiť', solveTitle: 'Doplniť celé riešenie',
+      notes: 'Poznámky', notesTitle: 'Písať kandidátov ceruzkou (P)',
+      cand: 'Kandidáti', candTitle: 'Vyplniť všetkých možných kandidátov, druhý raz ich zmazať (K)',
+      undo: 'Späť', undoTitle: 'Vrátiť posledný ťah (Z)', redo: 'Znova', redoTitle: 'Zopakovať vrátený ťah (Y)',
+      erase: 'Zmazať', eraseTitle: 'Zmazať políčko (Backspace)',
+      cellsLeft: 'Zostáva doplniť', time: 'Čas', boardLabel: 'Hracia plocha', emptyCell: 'prázdne',
+      genTitle: 'Hľadám čo najťažšie zadanie…', prog: (p) => `Preskúmané zadania: ${p.tries}, vyhovujúce: ${p.found} z ${p.pool}`,
+      confirmNew: 'Rozohraná hra sa zahodí. Začať novú?', keepPlaying: 'Hrať ďalej',
+      apply: 'Použiť krok', applyTitle: 'Urobiť tento krok za mňa (Enter)', close: 'Zavrieť',
+      optTitle: 'Nastavenia', optFast: 'Rýchle ovládanie (klik na políčko zapíše zvolené číslo)', optRelated: 'Zvýrazniť riadok, stĺpec a štvorec', optSame: 'Zvýrazniť rovnaké čísla',
+      optErrors: 'Zvýrazniť chyby', optGuess: 'Zvýrazniť uhádnuté čísla (tipy)', optAuto: 'Po doplnení čísla vyškrtnúť kandidátov',
+      optCounts: 'Počty zostávajúcich čísel na klávesnici', optTimer: 'Zobraziť čas',
+      statsTitle: 'Náročnosť zadania',
+      stStart: 'Vyberte políčko a doplňte číslo.',
+      stFast: 'Zvoľte číslo na číselníku a klikajte na políčka.', stWipe: 'Mazanie: klikajte na políčka, ktoré chcete vyprázdniť.',
+      stNote: 'Poznámky: čísla sa zapisujú ako kandidáti.',
+      stGuess: 'Správne, ale v tejto chvíli sa to ešte nedalo odvodiť. Bol to tip.', tip: 'tip',
+      stFull: 'Mriežka je plná, ale niečo v nej nesedí.',
+      stSolved: 'Riešenie je doplnené. Tlačidlom Späť sa vrátite do hry.',
+      stWon: (p) => `Vyriešené za ${p.t}` + (p.hints ? `, nápovedy: ${p.hints}` : ' bez nápovedy') + (p.tips ? `, tipy: ${p.tips}` : '') + '! 🎉',
+      errGen: 'Zadanie sa nepodarilo vytvoriť. Skúste to znova.',
+      stats: (p) => `Zadaných čísel: <b>${p.clues}</b> · najťažšia potrebná technika má úroveň <b>${p.level}</b> · skóre náročnosti <b>${p.score}</b><br>Jeden z postupov riešenia: ${p.list}`,
+      techs: {
+        fullHouse: 'posledné voľné políčko', hiddenSingle: 'jediné miesto', nakedSingle: 'jediná možnosť',
+        pointing: 'ukazujúca dvojica', claiming: 'uzamknutí kandidáti', nakedPair: 'odkrytá dvojica', hiddenPair: 'skrytá dvojica',
+        nakedTriple: 'odkrytá trojica', hiddenTriple: 'skrytá trojica', nakedQuad: 'odkrytá štvorica', xWing: 'X-Wing',
+        skyscraper: 'mrakodrap', xyWing: 'XY-Wing', xyzWing: 'XYZ-Wing', swordfish: 'Swordfish',
+      },
+      levelLabel: (l, t) => `Úroveň ${l}: ${t}`,
+      hintNone: 'Ďalší krok sa nepodarilo nájsť.',
+      hintWrong: (n) => n === 1 ? 'Zvýraznené číslo je nesprávne. Najprv ho treba zmazať.' : `Zvýraznené čísla (${n}) sú nesprávne. Najprv ich treba zmazať.`,
+      hintMissing: 'Vo zvýraznenom políčku chýba medzi kandidátmi správne číslo. Treba doň kandidátov doplniť.',
+      hintFix: 'Oprava',
+      hintText(s, N) {
+        const inU = (u) => u < N ? `v riadku ${u + 1}` : u < 2 * N ? `v stĺpci ${u - N + 1}` : `vo štvorci ${u - 2 * N + 1}`;
+        const ofU = (u) => u < N ? `riadku ${u + 1}` : u < 2 * N ? `stĺpca ${u - N + 1}` : `štvorca ${u - 2 * N + 1}`;
+        const d = s.ds[0], ds = and(s.ds, 'a'), W = (u) => { const x = inU(u); return x[0].toUpperCase() + x.slice(1); };
+        const n = s.src.length, slovo = ['', '', 'dve', 'tri', 'štyri'][n];
+        const at = s.place && `Riadok ${Math.floor(s.place.c / N) + 1}, stĺpec ${s.place.c % N + 1}: patrí sem ${s.place.d}. `;
+        const riadky = s.units[0] < N ? ['riadkoch', 'stĺpcoch', 'stĺpcov'] : ['stĺpcoch', 'riadkoch', 'riadkov'];
+        switch (s.tech) {
+          case 'fullHouse': return at + `${W(s.units[0])} je to posledné voľné políčko.`;
+          case 'hiddenSingle': return at + `${W(s.units[0])} je to jediné miesto, kde môže byť ${s.place.d}; ostatné voľné políčka ho už vylučujú.`;
+          case 'nakedSingle': return at + 'Všetky ostatné čísla sú v tomto políčku vylúčené.';
+          case 'pointing': return `${W(s.units[0])} môže byť ${d} len na zvýraznených miestach a tie ležia všetky ${inU(s.units[1])}. Z ostatných políčok ${ofU(s.units[1])} sa preto ${d} dá vyškrtnúť.`;
+          case 'claiming': return `${W(s.units[0])} môže byť ${d} len na zvýraznených miestach a tie ležia všetky ${inU(s.units[1])}. Z ostatných políčok ${ofU(s.units[1])} sa preto ${d} dá vyškrtnúť.`;
+          case 'nakedPair': case 'nakedTriple': case 'nakedQuad':
+            return `${W(s.units[0])} majú ${slovo} zvýraznené políčka spolu len kandidátov ${ds}. Tieto čísla teda patria práve do nich a z políčok, ktoré ich všetky vidia, sa dajú vyškrtnúť.`;
+          case 'hiddenPair': case 'hiddenTriple':
+            return `${W(s.units[0])} sa čísla ${ds} zmestia už len do zvýraznených políčok (${n}). Nič iné v nich preto byť nemôže.`;
+          case 'xWing': case 'swordfish':
+            return `V ${s.units.length / 2 === 2 ? 'dvoch' : 'troch'} ${riadky[0]} môže byť ${d} len na zvýraznených miestach a tie ležia v rovnakom počte ${riadky[2]}. Tieto miesta teda číslo ${d} v daných ${riadky[1]} obsadia a z ich ostatných políčok sa dá vyškrtnúť.`;
+          case 'skyscraper':
+            return `V dvoch ${riadky[0]} sú pre ${d} len po dve miesta a jedno z nich majú ${s.units[0] < N ? 'v spoločnom stĺpci' : 'v spoločnom riadku'}, kde môže byť ${d} iba raz. Aspoň na jednom z voľných koncov preto ${d} je a políčko, ktoré vidí oba konce, ho mať nemôže.`;
+          case 'xyWing': case 'xyzWing':
+            return `Nech je v strednom zvýraznenom políčku čokoľvek z jeho kandidátov, ${d} vždy skončí v niektorom zo zvýraznených políčok. Políčko, ktoré vidí ${s.tech === 'xyWing' ? 'obe krídla' : 'všetky tri'}, preto ${d} mať nemôže.`;
+        }
+        return '';
+      },
+      help: `<h2>Pravidlá</h2>
+        <p>Doplňte čísla 1 až 9 tak, aby sa v žiadnom riadku, stĺpci ani vyznačenom štvorci neopakovali.</p>
+        <h2>Ovládanie</h2><ul>
+        <li><b>Rýchle ovládanie</b> – zvoľte číslo na číselníku a klikajte na políčka. Do prázdneho sa číslo zapíše, vyplnené sa klikom vyprázdni. So zvoleným <b>Zmazať</b> sa políčka len vyprázdňujú.</li>
+        <li>Klik na číslo na ploche zvolí toto číslo. Druhý klik na zvolené číslo na číselníku voľbu zruší a kliky na prázdne políčka potom nič nezapisujú, iba ich označia.</li>
+        <li>V nastaveniach sa dá rýchle ovládanie vypnúť: najprv sa označí políčko a potom sa zvolí číslo.</li>
+        <li><b>Šípky</b> – výber políčka, <b>1–9</b> – číslo, <b>Backspace</b> – zmazať. Funguje aj slovenská klávesnica bez Shiftu.</li>
+        <li><b>Shift + číslo</b> alebo režim <b>Poznámky</b> (<b>P</b>) – kandidát. <b>K</b> – vyplniť alebo zmazať všetkých kandidátov.</li>
+        <li><b>Z</b> / <b>Y</b> – späť a znova, <b>H</b> – nápoveda, <b>Enter</b> – použiť krok nápovedy, <b>N</b> – nová hra.</li>
+        <li><b>Fialové číslo s otáznikom</b> je tip: je správne, ale keď ste ho doplnili, technikami tejto obtiažnosti sa ešte odvodiť nedalo.</li>
+        <li>Každá obtiažnosť si pamätá svoju rozohranú hru.</li></ul>
+        <h2>Obtiažnosti</h2><ul>
+        <li><b>Ľahké, Stredné</b> – stačí hľadať jediné miesto pre číslo alebo jediné možné číslo pre políčko. Líšia sa počtom zadaných čísel: približne 40 a približne 30.</li>
+        <li><b>Ťažké</b> – treba aspoň raz vyškrtnúť kandidátov cez dvojicu alebo uzamknutých kandidátov.</li>
+        <li><b>Expert</b> – treba aspoň raz trojicu, štvoricu alebo X-Wing.</li>
+        <li><b>Majster</b> – treba aspoň raz mrakodrap, XY-Wing, XYZ-Wing alebo Swordfish.</li></ul>`,
+      installSafari: `<b>Nainštalujte si hru ako aplikáciu:</b> ťuknite na <b>⋯</b> vedľa adresy → <b>Zdieľať</b> → <b>Pridať na plochu</b>.
+        <span class="install-sub">Starší iOS: ikona Zdieľať ${SHARE_ICO} v dolnej lište → Pridať na plochu.</span>`,
+      installOther: `<b>Nainštalujte si hru ako aplikáciu:</b> ťuknite na Zdieľať ${SHARE_ICO} v adresnom riadku → <b>Pridať na plochu</b>.`,
+      installAndroid: '<b>Nainštalujte si hru ako aplikáciu.</b> Potom funguje aj bez internetu.', install: 'Inštalovať',
+      verApp: 'aplikácia', verWeb: 'web', num: (x) => x.toFixed(1).replace('.', ','), row: 'riadok', col: 'stĺpec',
+    },
+
+    en: {
+      docTitle: 'Sudoku — No Guessing', title2: 'without guessing',
+      subtitle: 'Every puzzle has exactly one solution and can be solved by pure logic.',
+      settings: 'Game settings', difficulty: 'Difficulty',
+      dEasy: 'Easy', dMedium: 'Medium', dHard: 'Hard – pairs',
+      dExpert: 'Expert – triples, X-Wing', dMaster: 'Master – wings and chains',
+      names: { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert', master: 'Master' },
+      newGame: 'New game', newGameTitle: 'New random sudoku (N)',
+      hint: 'Hint', hintTitle: 'Explains the next logical step, press again to hide it (H)',
+      restart: 'Restart', restartTitle: 'Clear everything you filled in',
+      solve: 'Solve', solveTitle: 'Fill in the whole solution',
+      notes: 'Notes', notesTitle: 'Write pencil-mark candidates (P)',
+      cand: 'Candidates', candTitle: 'Fill in all possible candidates, press again to clear them (K)',
+      undo: 'Undo', undoTitle: 'Take back the last move (Z)', redo: 'Redo', redoTitle: 'Repeat the undone move (Y)',
+      erase: 'Erase', eraseTitle: 'Clear the cell (Backspace)',
+      cellsLeft: 'Cells left', time: 'Time', boardLabel: 'Game board', emptyCell: 'empty',
+      genTitle: 'Looking for the hardest puzzle…', prog: (p) => `Puzzles examined: ${p.tries}, matching: ${p.found} of ${p.pool}`,
+      confirmNew: 'Your current game will be discarded. Start a new one?', keepPlaying: 'Keep playing',
+      apply: 'Apply step', applyTitle: 'Do this step for me (Enter)', close: 'Close',
+      optTitle: 'Settings', optFast: 'Fast input (clicking a cell writes the chosen number)', optRelated: 'Highlight row, column and box', optSame: 'Highlight equal numbers',
+      optErrors: 'Highlight mistakes', optGuess: 'Highlight guessed numbers', optAuto: 'Remove candidates after placing a number',
+      optCounts: 'Remaining counts on the keypad', optTimer: 'Show time',
+      statsTitle: 'Puzzle difficulty',
+      stStart: 'Select a cell and enter a number.',
+      stFast: 'Choose a number on the keypad and click cells.', stWipe: 'Erasing: click the cells you want to clear.',
+      stNote: 'Notes: numbers are written as candidates.',
+      stGuess: 'Correct, but it could not be deduced at this point yet. It was a guess.', tip: 'guess',
+      stFull: 'The grid is full, but something in it is wrong.',
+      stSolved: 'The solution is filled in. Press Undo to return to your game.',
+      stWon: (p) => `Solved in ${p.t}` + (p.hints ? `, hints: ${p.hints}` : ' without hints') + (p.tips ? `, guesses: ${p.tips}` : '') + '! 🎉',
+      errGen: 'The puzzle could not be created. Please try again.',
+      stats: (p) => `Given numbers: <b>${p.clues}</b> · hardest technique needed: level <b>${p.level}</b> · difficulty score <b>${p.score}</b><br>One way to solve it: ${p.list}`,
+      techs: {
+        fullHouse: 'last free cell', hiddenSingle: 'hidden single', nakedSingle: 'naked single',
+        pointing: 'pointing pair', claiming: 'claiming', nakedPair: 'naked pair', hiddenPair: 'hidden pair',
+        nakedTriple: 'naked triple', hiddenTriple: 'hidden triple', nakedQuad: 'naked quad', xWing: 'X-Wing',
+        skyscraper: 'skyscraper', xyWing: 'XY-Wing', xyzWing: 'XYZ-Wing', swordfish: 'Swordfish',
+      },
+      levelLabel: (l, t) => `Level ${l}: ${t}`,
+      hintNone: 'No further step could be found.',
+      hintWrong: (n) => n === 1 ? 'The highlighted number is wrong. Clear it first.' : `The highlighted numbers (${n}) are wrong. Clear them first.`,
+      hintMissing: 'The correct number is missing from the candidates in the highlighted cell. Its candidates need to be restored.',
+      hintFix: 'Correction',
+      hintText(s, N) {
+        const U = (u) => u < N ? `row ${u + 1}` : u < 2 * N ? `column ${u - N + 1}` : `box ${u - 2 * N + 1}`;
+        const d = s.ds[0], ds = and(s.ds, 'and'), n = s.src.length;
+        const word = ['', '', 'two', 'three', 'four'][n];
+        const at = s.place && `Row ${Math.floor(s.place.c / N) + 1}, column ${s.place.c % N + 1} is ${s.place.d}. `;
+        const ln = s.units[0] < N ? ['rows', 'columns', 'column'] : ['columns', 'rows', 'row'];
+        switch (s.tech) {
+          case 'fullHouse': return at + `It is the last free cell in ${U(s.units[0])}.`;
+          case 'hiddenSingle': return at + `It is the only place for ${s.place.d} in ${U(s.units[0])}; the other free cells already rule it out.`;
+          case 'nakedSingle': return at + 'Every other number is ruled out in this cell.';
+          case 'pointing': case 'claiming':
+            return `In ${U(s.units[0])}, ${d} fits only in the highlighted places, and all of them lie in ${U(s.units[1])}. So ${d} can be removed from the other cells of ${U(s.units[1])}.`;
+          case 'nakedPair': case 'nakedTriple': case 'nakedQuad':
+            return `In ${U(s.units[0])}, the ${word} highlighted cells together have only the candidates ${ds}. Those numbers must go there, so they can be removed from cells that see all of them.`;
+          case 'hiddenPair': case 'hiddenTriple':
+            return `In ${U(s.units[0])}, the numbers ${ds} fit only in the ${word} highlighted cells, so nothing else can be there.`;
+          case 'xWing': case 'swordfish':
+            return `In ${s.units.length / 2 === 2 ? 'two' : 'three'} ${ln[0]}, ${d} fits only in the highlighted places, which lie in the same number of ${ln[1]}. They take up ${d} in those ${ln[1]}, so it can be removed from their other cells.`;
+          case 'skyscraper':
+            return `Two ${ln[0]} have only two places each for ${d}, and one place of each lies in a shared ${ln[2]}, which can hold only one ${d}. So at least one of the free ends is ${d}, and a cell that sees both ends cannot be.`;
+          case 'xyWing': case 'xyzWing':
+            return `Whichever candidate the middle highlighted cell takes, ${d} always ends up in one of the highlighted cells. A cell that sees ${s.tech === 'xyWing' ? 'both wings' : 'all three'} therefore cannot be ${d}.`;
+        }
+        return '';
+      },
+      help: `<h2>Rules</h2>
+        <p>Fill in the numbers 1 to 9 so that none repeats in any row, column or outlined box.</p>
+        <h2>Controls</h2><ul>
+        <li><b>Fast input</b> – choose a number on the keypad and click cells. An empty cell gets the number, a filled one is cleared. With <b>Erase</b> chosen, cells are only cleared.</li>
+        <li>Clicking a number on the board chooses that number. Click the chosen number on the keypad again to release it; clicks on empty cells then write nothing and only select them.</li>
+        <li>Fast input can be turned off in Settings: you then select a cell first and choose a number after.</li>
+        <li><b>Arrow keys</b> – select a cell, <b>1–9</b> – number, <b>Backspace</b> – erase.</li>
+        <li><b>Shift + number</b> or <b>Notes</b> mode (<b>P</b>) – candidate. <b>K</b> – fill in or clear all candidates.</li>
+        <li><b>Z</b> / <b>Y</b> – undo and redo, <b>H</b> – hint, <b>Enter</b> – apply the hinted step, <b>N</b> – new game.</li>
+        <li>A <b>purple number with a question mark</b> is a guess: it is correct, but when you placed it, the techniques of this difficulty could not prove it yet.</li>
+        <li>Each difficulty remembers its own unfinished game.</li></ul>
+        <h2>Difficulties</h2><ul>
+        <li><b>Easy, Medium</b> – finding the only place for a number or the only number for a cell is enough. They differ in the count of given numbers: about 40 and about 30.</li>
+        <li><b>Hard</b> – needs a pair or locked candidates at least once.</li>
+        <li><b>Expert</b> – needs a triple, a quad or an X-Wing at least once.</li>
+        <li><b>Master</b> – needs a skyscraper, XY-Wing, XYZ-Wing or Swordfish at least once.</li></ul>`,
+      installSafari: `<b>Install as an app:</b> tap <b>⋯</b> next to the address → <b>Share</b> → <b>Add to Home Screen</b>.
+        <span class="install-sub">Older iOS: the Share icon ${SHARE_ICO} in the bottom bar → Add to Home Screen.</span>`,
+      installOther: `<b>Install as an app:</b> tap Share ${SHARE_ICO} in the address bar → <b>Add to Home Screen</b>.`,
+      installAndroid: '<b>Install the game as an app.</b> It then works without internet too.', install: 'Install',
+      verApp: 'app', verWeb: 'web', num: (x) => x.toFixed(1), row: 'row', col: 'column',
+    },
+  };
+
+  let lang = 'en';
+  const L = () => T[lang];
+  const IS_STANDALONE = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+
+  // ================================================================ inštalácia do mobilu
+  // iOS nemá tlačidlo „Inštalovať“, preto sa ukáže návod; na Androide sa použije výzva prehliadača.
+  const UA = navigator.userAgent;
+  // iPadOS sa hlási ako Mac; odlíši ho dotyková obrazovka (Mac žiadnu nemá).
+  const IS_IOS = !/Android/.test(UA) &&
+    (/iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1));
+  const IOS_OTHER_BROWSER = /CriOS|FxiOS|EdgiOS/.test(UA);
+  const IN_FRAME = window.self !== window.top;   // vložená stránka sa nainštalovať nedá
+  let installEvent = null;
+
+  function renderInstallTip() {
+    const show = (IS_IOS || installEvent) && !IS_STANDALONE && !IN_FRAME && !store.get('install-dismissed');
+    $('installTip').hidden = !show;
+    $('installBtn').hidden = !installEvent;
+    if (show) $('installText').innerHTML = L()[installEvent ? 'installAndroid' : IOS_OTHER_BROWSER ? 'installOther' : 'installSafari'];
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    if (!/Android/.test(UA)) return;             // na počítači stačí ikona v adresnom riadku
+    e.preventDefault();
+    installEvent = e;
+    renderInstallTip();
+  });
+  window.addEventListener('appinstalled', () => { installEvent = null; renderInstallTip(); });
+
+  // ================================================================ úložisko
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem('sdk-' + k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem('sdk-' + k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
+  };
+
+  // ================================================================ stav hry
+  const OPTS = { Fast: true, Guess: true, Related: true, Same: true, Errors: true, Auto: true, Counts: true, Timer: true };
+  const S = {
+    diff: 'easy',
+    phase: 'idle',            // idle | generating | playing | won | solved
+    G: null,                  // zadanie z generátora
+    val: [], notes: [],
+    guess: [],                // 1 = správne číslo, ktoré sa pri doplnení ešte nedalo odvodiť
+    known: null,              // kandidáti, ktorých sa dalo doteraz logicky vyškrtnúť
+    cand: false,              // zapnuté tlačidlo Kandidáti
+    sel: -1, mode: 'num',     // num | note
+    digit: 0,                 // číslo zvolené na číselníku (vyznačené na ploche)
+    wipe: false,              // rýchle ovládanie: zvolené „Zmazať“
+    undo: [], redo: [], elapsed: 0, hints: 0, moved: false,
+    hint: null, hintPos: '', status: null, cells: [], gen: 0,
+  };
+  const geo = () => E.geom(S.G.N);
+  const slot = () => 'game-' + S.diff;
+  const fmt = (ms) => {
+    const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0');
+  };
+
+  function save() {
+    if (!S.G || S.phase === 'generating') return;
+    store.set(slot(), {
+      G: S.G, phase: S.phase, val: S.val, notes: S.notes, cand: S.cand, guess: S.guess, known: S.known,
+      elapsed: S.elapsed, hints: S.hints, moved: S.moved,
+    });
+  }
+
+  function resume() {
+    const s = store.get(slot());
+    if (!s || !s.G) return false;
+    begin(s.G, s);
+    return true;
+  }
+
+  // ================================================================ generovanie (Web Worker z Blobu)
+  let worker = null, workerFailed = false, pending = null, ovTimer = 0;
+
+  function getWorker() {
+    if (worker || workerFailed) return worker;
+    try {
+      const src = 'const E = (' + SudokuEngineFactory.toString() + ')();\nE.workerMain(self);\n';
+      worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      worker.onmessage = (e) => onGen(e.data);
+      worker.onerror = () => { workerFailed = true; worker = null; if (pending) generate(pending); };
+    } catch (e) { workerFailed = true; worker = null; }
+    return worker;
+  }
+
+  function generate(p) {
+    pending = p;
+    const w = getWorker();
+    if (w) { w.postMessage(p); return; }
+    const gen = new E.Generator(p.diff, p.seed);   // bez Workera po kúskoch v hlavnom vlákne
+    (function tick() {
+      if (pending !== p) return;
+      const st = gen.step(40);
+      st.id = p.id;
+      onGen(st);
+      if (!st.done) setTimeout(tick, 0);
+    })();
+  }
+
+  function onGen(st) {
+    if (!pending || st.id !== pending.id) return;
+    $('progBar').style.width = Math.max(8, 100 * st.found / st.pool) + '%';
+    $('progText').textContent = L().prog(st);
+    if (st.done) { pending = null; begin(st.result, null); }
+  }
+
+  function start(fresh) {
+    clearTimeout(ovTimer);
+    pending = null;
+    $('overlay').hidden = $('confirm').hidden = true;
+    store.set('settings', { diff: S.diff });
+    if (!fresh && resume()) return;
+    S.phase = 'generating';
+    S.hint = null; renderHint();
+    const seed = (Math.random() * 2 ** 32) >>> 0;
+    $('progBar').style.width = '8%';
+    ovTimer = setTimeout(() => { $('overlay').hidden = S.phase !== 'generating'; }, 150);
+    generate({ id: ++S.gen, diff: S.diff, seed });
+  }
+
+  function begin(G, saved) {
+    clearTimeout(ovTimer);
+    $('overlay').hidden = true;
+    const zero = () => new Array(G.puzzle.length).fill(0);
+    Object.assign(S, {
+      G, sel: -1, digit: 0, wipe: false, undo: [], redo: [], hint: null, phase: 'playing',
+      val: G.puzzle.slice(), notes: zero(), guess: zero(), known: null, cand: false, elapsed: 0, hints: 0, moved: false,
+    });
+    if (saved) for (const k of ['phase', 'val', 'notes', 'elapsed', 'hints', 'moved']) S[k] = saved[k];
+    if (saved && saved.guess) { S.guess = saved.guess; S.known = saved.known; }
+    // hry uložené pred v6 stav tlačidla nemajú: zapnuté, ak sú kandidáti všade
+    if (saved) S.cand = saved.cand !== undefined ? saved.cand : S.val.every((v, i) => v || S.notes[i]);
+    S.status = S.phase === 'won' ? { key: 'stWon', cls: 'win', p: { t: S.elapsed, hints: S.hints, tips: tipCount() } }
+      : S.phase === 'solved' ? { key: 'stSolved' } : modeStatus();
+    build();
+    renderAll();
+    save();
+  }
+
+  function askNew() {
+    if (S.phase === 'playing' && S.moved) { $('confirm').hidden = false; $('confirmYes').focus(); }
+    else start(true);
+  }
+
+  // ================================================================ vykreslenie
+  function build() {
+    const g = geo(), b = $('board');
+    document.documentElement.style.setProperty('--n', g.N);
+    fit();
+    b.innerHTML = '';
+    S.cells = [];
+    for (let i = 0; i < g.C; i++) {
+      const d = document.createElement('div');
+      d.dataset.i = i;
+      d.setAttribute('role', 'gridcell');
+      b.appendChild(d);
+      S.cells.push(d);
+    }
+    const pad = $('pad');
+    pad.innerHTML = '';
+    for (let d = 1; d <= g.N; d++) {
+      const k = document.createElement('button');
+      k.className = 'key';
+      k.dataset.d = d;
+      pad.appendChild(k);
+    }
+  }
+
+  function fit() {
+    if (!S.G) return;
+    const N = S.G.N, narrow = window.innerWidth <= 760;
+    const w = document.documentElement.clientWidth - 28 - (narrow ? 14 : 26);
+    // na počítači sa plocha s číselníkom a nástrojmi zmestí na výšku okna
+    const h = narrow ? Infinity : Math.max(400, window.innerHeight - 220);
+    const size = Math.floor((Math.min(w, h) - 10 - N) / N);
+    document.documentElement.style.setProperty('--cell', Math.max(26, Math.min(58, size)) + 'px');
+  }
+
+  // Číslo, ktoré je práve vyznačené na ploche a na číselníku (0 = žiadne).
+  const active = () => S.hint ? 0 : (OPTS.Same && S.sel >= 0 && S.val[S.sel]) || S.digit;
+
+  function renderBoard() {
+    if (!S.G) return;
+    const t = L(), g = geo(), h = S.hint;
+    const step = h && h.kind === 'step' ? h.step : null;
+    const showCand = step && step.elim.length ? h.cand : null;   // nápoveda ukáže kandidátov, aj keď si ich hráč nepíše
+    const src = {}, del = {};
+    if (step) {
+      for (const x of step.src) src[x.c] = x.m;
+      for (const x of step.elim) del[x.c] = x.m;
+    }
+    const units = new Set(step ? [].concat(...step.units.map((u) => g.units[u])) : []);
+    const act = active();
+    S.cells.forEach((el, i) => {
+      const v = S.val[i], given = !!S.G.puzzle[i], r = g.row[i], c = g.col[i];
+      const cls = ['cell'];
+      if (c && c % g.BW === 0) cls.push('bl');
+      if (r && r % g.BH === 0) cls.push('bt');
+      if (given) cls.push('given');
+      const bad = v && !given && OPTS.Errors && v !== S.G.solution[i];
+      if (bad) cls.push('bad');
+      // bez zvýrazňovania chýb by farba tipu prezradila, že číslo je správne; vtedy sa ukáže až na konci
+      const tip = v && S.guess[i] && OPTS.Guess && (OPTS.Errors || S.phase !== 'playing');
+      if (tip) cls.push('tip');
+      if (h) {
+        if (units.has(i)) cls.push('unit');
+        if (step && step.place ? step.place.c === i : h.cells ? h.cells.includes(i) : false) cls.push('hint-target');
+        else if (i in src) cls.push('hint-src');
+      } else {
+        if (v && v === act) cls.push('same');
+        else if (OPTS.Related && S.sel >= 0 && (i === S.sel || g.sees(i, S.sel))) cls.push('rel');
+        if (i === S.sel) cls.push('sel');
+      }
+      el.className = cls.join(' ');
+      const m = v ? 0 : showCand ? showCand[i] : S.notes[i];
+      if (v) el.innerHTML = `<span class="val">${v}</span>`;
+      else if (m) {
+        let html = '<div class="notes">';
+        for (let d = 1; d <= g.N; d++) {
+          const b = E.bit(d);
+          const k = !(m & b) ? '' : del[i] & b ? 'ndel' : src[i] & b ? 'nsrc' : d === act ? 'nsame' : '';
+          html += `<span class="${k}">${m & b ? d : ''}</span>`;
+        }
+        el.innerHTML = html + '</div>';
+      } else el.innerHTML = '';
+      el.setAttribute('aria-selected', i === S.sel);
+      el.setAttribute('aria-label', `${t.row} ${r + 1}, ${t.col} ${c + 1}: ${v ? v + (tip ? ' (' + t.tip + ')' : '') : (m ? t.cand + ' ' + E.digits(m).join(' ') : t.emptyCell)}`);
+    });
+  }
+
+  function renderPad() {
+    if (!S.G) return;
+    const N = S.G.N;
+    $('pad').className = 'pad' + (S.mode === 'note' ? ' note' : '');
+    for (const k of $('pad').children) {
+      const d = +k.dataset.d, left = N - S.val.filter((v) => v === d).length;
+      k.innerHTML = d + (OPTS.Counts ? `<small>${Math.max(0, left)}</small>` : '');
+      k.setAttribute('aria-label', d);
+      k.classList.toggle('on', d === active());
+      k.setAttribute('aria-pressed', d === active());
+      k.classList.toggle('done', OPTS.Counts && left <= 0);
+    }
+    $('noteBtn').setAttribute('aria-pressed', S.mode === 'note');
+    $('candBtn').setAttribute('aria-pressed', candOn());
+    $('eraseBtn').setAttribute('aria-pressed', S.wipe);
+    $('undoBtn').disabled = !S.undo.length;
+    $('redoBtn').disabled = !S.redo.length;
+  }
+
+  function renderBar() {
+    if (!S.G) return;
+    const t = L();
+    $('cellsLeft').textContent = String(S.val.filter((v) => !v).length).padStart(2, '0');
+    $('time').textContent = OPTS.Timer ? fmt(S.elapsed) : '–:––';
+    $('gameName').textContent = t.names[S.diff];
+  }
+
+  function renderStatus() {
+    const t = L(), s = S.status, el = $('status');
+    if (!s) { el.innerHTML = '&nbsp;'; return; }
+    el.textContent = typeof t[s.key] === 'function' ? t[s.key]({ ...s.p, t: fmt(s.p.t) }) : t[s.key];
+    el.className = 'status' + (s.cls ? ' ' + s.cls : '');
+  }
+
+  function renderHint() {
+    const h = S.hint, t = L();
+    $('hintBox').hidden = !h;
+    $('hintBtn').setAttribute('aria-pressed', !!h);   // modré, kým je nápoveda otvorená
+    if (!h) return;
+    $('hintApply').hidden = h.kind === 'none';
+    if (h.kind === 'step') {
+      $('hintLvl').textContent = t.levelLabel(h.step.level, t.techs[h.step.tech]);
+      $('hintText').textContent = t.hintText(h.step, S.G.N);
+    } else {
+      $('hintLvl').textContent = h.kind === 'none' ? '' : t.hintFix;
+      $('hintText').textContent = h.kind === 'none' ? t.hintNone : h.kind === 'wrong' ? t.hintWrong(h.cells.length) : t.hintMissing;
+    }
+  }
+
+  function renderInfo() {
+    const t = L();
+    if (S.G) {
+      $('statsText').innerHTML = t.stats({
+        clues: S.G.clues, level: S.G.level, score: t.num(S.G.score),
+        list: E.TECHS.filter((k) => S.G.counts[k]).map((k) => `${t.techs[k]} ${S.G.counts[k]}×`).join(' · '),
+      });
+    }
+  }
+
+  function renderAll() {
+    $('diff').value = S.diff;
+    renderBoard(); renderPad(); renderBar(); renderStatus(); renderHint(); renderInfo();
+  }
+
+  function applyLanguage() {
+    const t = L();
+    document.documentElement.lang = lang;
+    document.title = t.docTitle;
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t[el.dataset.i18n]; });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = t[el.dataset.i18nHtml]; });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t[el.dataset.i18nTitle]; });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t[el.dataset.i18nAria]); });
+    $('board').setAttribute('aria-label', t.boardLabel);
+    document.querySelectorAll('.lang-btn').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
+    $('appVersion').textContent = `${APP_VERSION} · ${APP_DATE} · ${IS_STANDALONE ? t.verApp : t.verWeb}`;
+    renderInstallTip();
+    renderAll();
+  }
+
+  // ================================================================ ťahy
+  const snap = () => ({ val: S.val.slice(), notes: S.notes.slice(), guess: S.guess.slice(), known: S.known, cand: S.cand, phase: S.phase });
+
+  const tipCount = () => S.guess.filter((x, i) => x && S.val[i]).length;
+
+  // Vykoná zmenu ako jeden vratný ťah.
+  function move(fn) {
+    if (S.phase !== 'playing') return;
+    const before = snap(), tips = tipCount();
+    fn();
+    if (['val', 'notes'].every((k) => S[k].every((x, i) => x === before[k][i])) && S.cand === before.cand) { select(S.sel); return; }
+    S.undo.push(before);
+    S.redo = [];
+    S.moved = true;
+    after();
+    if (S.phase === 'playing' && OPTS.Guess && OPTS.Errors && tipCount() > tips && !S.val.every(Boolean)) { S.status = { key: 'stGuess', cls: 'tip' }; renderStatus(); }
+  }
+
+  function after() {
+    S.hint = null;
+    const full = S.val.every(Boolean), ok = full && S.val.every((v, i) => v === S.G.solution[i]);
+    if (S.phase === 'playing') {
+      if (ok) win();
+      else S.status = full ? { key: 'stFull', cls: 'lose' } : modeStatus();
+    }
+    renderAll();
+    if (S.phase === 'won') celebrate();
+    save();
+  }
+  const modeStatus = () => ({ key: S.wipe ? 'stWipe' : S.mode === 'note' ? 'stNote' : OPTS.Fast ? 'stFast' : 'stStart' });
+
+  function win() {
+    S.phase = 'won';
+    S.sel = -1; S.digit = 0; S.wipe = false;
+    S.undo = []; S.redo = [];
+    S.status = { key: 'stWon', cls: 'win', p: { t: S.elapsed, hints: S.hints, tips: tipCount() } };
+  }
+
+  function celebrate() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const g = geo();
+    S.cells.forEach((el, i) => { el.style.animationDelay = (g.row[i] + g.col[i]) * 40 + 'ms'; el.classList.add('win'); });
+  }
+
+  function put(i, d, byHint) {
+    clearValue(i);
+    const G = S.G, right = S.val.map((v, k) => v === G.solution[k] ? v : 0);
+    S.known = E.knowledge(G.N, right, S.known, G.level);
+    S.guess[i] = !byHint && d === G.solution[i] && !E.certain(G.N, S.known, i, d) ? 1 : 0;
+    S.val[i] = d;
+    S.notes[i] = 0;
+    if (OPTS.Auto) for (const p of geo().peers[i]) S.notes[p] &= ~E.bit(d);
+  }
+
+  function clearValue(i) {
+    if (S.val[i] && S.val[i] === S.G.solution[i]) S.known = null;   // vyškrtnutia mohli stáť na tomto čísle
+    S.val[i] = 0;
+    S.guess[i] = 0;
+  }
+
+  function enter(d, forceNote, i = S.sel) {
+    if (i < 0 || S.phase !== 'playing' || d > S.G.N) return;
+    if (S.G.puzzle[i]) return;
+    if (S.mode === 'note' || forceNote) {
+      if (!S.val[i]) move(() => { S.notes[i] ^= E.bit(d); });
+    } else move(() => { if (S.val[i] === d) clearValue(i); else put(i, d); });
+  }
+
+  function erase(i = S.sel) {
+    if (i < 0 || S.G.puzzle[i]) return;
+    move(() => { clearValue(i); S.notes[i] = 0; });
+  }
+
+  // Kandidáti sú zapnutí, kým ich hráč nevypne alebo kým nejaké poznámky ostávajú.
+  const candOn = () => S.cand && S.notes.some((n, i) => n && !S.val[i]);
+
+  function fillCandidates() {
+    const on = !candOn();
+    move(() => {
+      S.notes = on ? E.candidates(geo(), S.val) : S.notes.map(() => 0);
+      S.cand = on;
+    });
+  }
+
+  function travel(from, to) {
+    if (!from.length || S.phase === 'generating' || S.phase === 'won') return;
+    to.push(snap());
+    Object.assign(S, from.pop());
+    if (S.phase === 'solved') S.status = { key: 'stSolved' };
+    after();
+  }
+
+  function setMode(m) {
+    S.mode = S.mode === m ? 'num' : m;
+    if (S.phase === 'playing') S.status = modeStatus();
+    renderPad(); renderStatus();
+  }
+
+  function restart() {
+    if (S.phase === 'won' || S.phase === 'solved') {
+      const G = S.G;
+      begin(G, null);
+      return;
+    }
+    move(() => { S.val = S.G.puzzle.slice(); S.notes = S.notes.map(() => 0); S.guess = S.guess.map(() => 0); S.known = null; S.cand = false; });
+  }
+
+  function solve() {
+    if (S.phase !== 'playing') return;
+    S.undo.push(snap());
+    S.redo = [];
+    S.val = S.G.solution.slice();
+    S.phase = 'solved';
+    S.hints++;                       // ukázané riešenie sa vo výsledku ráta ako nápoveda
+    S.status = { key: 'stSolved' };
+    after();
+  }
+
+  // ---------------------------------------------------------------- nápoveda
+  function showHint() {
+    if (S.phase !== 'playing') return;
+    if (S.hint) { closeHint(); return; }   // druhé stlačenie nápovedu skryje
+    S.hint = E.hint(S.G.N, S.val, S.G.solution, S.notes) || { kind: 'none' };
+    // znovu otvorená nápoveda v tej istej pozícii sa neráta dvakrát
+    const pos = S.G.seed + '|' + S.val + '|' + S.notes;
+    if (S.hint.kind !== 'none' && pos !== S.hintPos) S.hints++;
+    S.hintPos = pos;
+    S.digit = 0; S.wipe = false;
+    refreshMode();
+    if (S.hint.kind === 'step' && S.hint.step.place) S.sel = S.hint.step.place.c;
+    renderBoard(); renderPad(); renderHint(); save();
+    $('hintBox').scrollIntoView({ block: 'nearest' });
+  }
+  function closeHint() {
+    if (S.hint) select(-1);   // zruší aj označenie políčka, ktoré nápoveda vybrala
+  }
+  function applyHint() {
+    const h = S.hint;
+    if (!h || h.kind === 'none') return;
+    move(() => {
+      if (h.kind === 'wrong') for (const c of h.cells) clearValue(c);
+      else if (h.kind === 'missing') { const all = E.candidates(geo(), S.val); for (const c of h.cells) S.notes[c] = all[c]; }
+      else if (h.step.place) put(h.step.place.c, h.step.place.d, true);
+      else { S.cand = true; S.notes = h.cand.slice(); for (const e of h.step.elim) S.notes[e.c] &= ~e.m; }
+    });
+  }
+
+  // ================================================================ vstup
+  function select(i) {
+    S.sel = i;
+    if (i >= 0 && S.val[i]) { S.digit = OPTS.Fast ? S.val[i] : 0; S.wipe = false; }   // vyznačí sa číslo z políčka
+    S.hint = null;
+    renderBoard(); renderPad(); renderHint();
+  }
+  $('board').addEventListener('click', (e) => {
+    const t = e.target.closest('.cell');
+    if (!t || S.phase === 'generating') return;
+    clickCell(+t.dataset.i);
+  });
+  $('pad').addEventListener('click', (e) => { const k = e.target.closest('.key'); if (k) press(+k.dataset.d); });
+
+  function clickCell(i) {
+    const v = S.val[i], own = S.phase === 'playing' && !S.G.puzzle[i];
+    if (OPTS.Fast && !S.hint) {
+      if (own && (S.wipe || S.digit)) {
+        select(-1);
+        if (S.wipe || (v && S.mode === 'num')) erase(i);
+        else enter(S.digit, false, i);
+        return;
+      }
+      if (v) {                                   // klik na číslo na ploche ho zvolí
+        S.digit = S.digit === v ? 0 : v;
+        S.wipe = false;
+        refreshMode();
+        select(-1);
+        return;
+      }
+    }
+    select(i === S.sel && !S.hint ? -1 : i);     // druhý klik označenie zruší
+  }
+  function refreshMode() { if (S.phase === 'playing') S.status = modeStatus(); renderStatus(); }
+
+  // Číselník: do označeného prázdneho políčka číslo zapíše, inak ho zvolí (a vyznačí na ploche).
+  function press(d) {
+    if (!S.G || S.phase === 'generating' || d > S.G.N) return;
+    const i = S.sel;
+    S.wipe = false;
+    if (S.phase === 'playing' && i >= 0 && !S.val[i]) {
+      S.digit = d;
+      if (OPTS.Fast && S.mode === 'num') S.sel = -1;
+      enter(d, false, i);
+      return;
+    }
+    S.digit = active() === d ? 0 : d;            // druhé kliknutie voľbu zruší
+    refreshMode();
+    select(-1);
+  }
+  // Zmazať: vyprázdni označené políčko; v rýchlom ovládaní sa inak zapne mazanie klikaním.
+  function pressErase() {
+    const i = S.sel;
+    if (!OPTS.Fast || (i >= 0 && !S.G.puzzle[i] && (S.val[i] || S.notes[i]))) { erase(); return; }
+    if (S.phase !== 'playing') return;
+    S.wipe = !S.wipe;
+    S.digit = 0;
+    refreshMode();
+    select(-1);
+  }
+  // Klávesnica navyše prepíše aj číslo, ktoré hráč doplnil.
+  function typeDigit(d, note) {
+    if (S.phase === 'playing' && S.sel >= 0 && !S.G.puzzle[S.sel]) { if (!note) { S.digit = d; S.wipe = false; } enter(d, note); }
+    else if (!note) press(d);
+  }
+
+  const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, select, textarea') || !S.G) return;
+    if (!$('confirm').hidden) { if (e.key === 'Escape') $('confirm').hidden = true; return; }
+    const k = e.key.toLowerCase();
+    if (e.metaKey || e.ctrlKey) {
+      if (k === 'z') { e.preventDefault(); if (e.shiftKey) travel(S.redo, S.undo); else travel(S.undo, S.redo); }
+      else if (k === 'y') { e.preventDefault(); travel(S.redo, S.undo); }
+      return;
+    }
+    if (e.altKey || S.phase === 'generating') return;
+    // e.code: číselný rad funguje aj na slovenskej klávesnici (+ľščťžýáí)
+    const dig = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
+    if (dig) { e.preventDefault(); if (+dig[1]) typeDigit(+dig[1], e.shiftKey); else pressErase(); return; }
+    if (ARROWS[e.key]) {
+      e.preventDefault();
+      const N = S.G.N, [dr, dc] = ARROWS[e.key];
+      if (S.sel < 0) select(0);
+      else select((Math.floor(S.sel / N) + dr + N) % N * N + (S.sel % N + dc + N) % N);
+      return;
+    }
+    if (e.key === 'Enter') { if (S.hint && !e.target.closest('button')) { e.preventDefault(); applyHint(); } return; }
+    const act = {
+      backspace: pressErase, delete: pressErase, p: () => setMode('note'), k: fillCandidates,
+      h: showHint, n: askNew, z: () => travel(S.undo, S.redo), y: () => travel(S.redo, S.undo),
+      escape: () => { if (S.hint) closeHint(); else { S.digit = 0; S.wipe = false; refreshMode(); select(-1); } },
+    }[k];
+    if (act) { e.preventDefault(); act(); }
+  });
+
+  const on = (id, fn) => $(id).addEventListener('click', fn);
+  on('installBtn', () => { const e = installEvent; installEvent = null; renderInstallTip(); if (e) e.prompt(); });
+  on('installClose', () => { store.set('install-dismissed', 1); renderInstallTip(); });
+  on('newGame', askNew);
+  on('confirmYes', () => start(true));
+  on('confirmNo', () => { $('confirm').hidden = true; });
+  on('hintBtn', showHint);
+  on('hintApply', applyHint);
+  on('hintClose', closeHint);
+  on('restartBtn', restart);
+  on('solveBtn', solve);
+  on('noteBtn', () => setMode('note'));
+  on('candBtn', fillCandidates);
+  on('eraseBtn', pressErase);
+  on('undoBtn', () => travel(S.undo, S.redo));
+  on('redoBtn', () => travel(S.redo, S.undo));
+
+  // Uloží rozohranú hru a prejde na inú obtiažnosť.
+  function switchTo(diff) {
+    if (S.phase !== 'generating') save();
+    S.phase = 'generating';
+    S.diff = diff;
+    start(false);
+  }
+  $('diff').addEventListener('change', (e) => { e.target.blur(); switchTo(e.target.value); });
+
+  for (const k of Object.keys(OPTS)) {
+    $('opt' + k).addEventListener('change', (e) => {
+      OPTS[k] = e.target.checked;
+      e.target.blur();
+      store.set('options', OPTS);
+      if (k === 'Fast') { S.digit = 0; S.wipe = false; S.sel = -1; refreshMode(); }
+      renderBoard(); renderPad(); renderBar();
+    });
+  }
+  document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', () => {
+    lang = b.dataset.lang;
+    store.set('lang', lang);
+    if (location.search) history.replaceState(null, '', location.pathname);
+    applyLanguage();
+  }));
+  window.addEventListener('resize', fit);
+
+  // čas beží, len keď je hra viditeľná
+  let last = performance.now();
+  setInterval(() => {
+    const now = performance.now(), dt = now - last;
+    last = now;
+    if (S.phase !== 'playing' || document.hidden || !$('confirm').hidden) return;
+    const s0 = Math.floor(S.elapsed / 1000);
+    S.elapsed += Math.min(dt, 1000);
+    const s1 = Math.floor(S.elapsed / 1000);
+    if (s1 !== s0) { renderBar(); if (s1 % 10 === 0) save(); }
+  }, 250);
+  window.addEventListener('pagehide', save);
+
+  // ================================================================ štart
+  Object.assign(OPTS, store.get('options') || {});
+  for (const k of Object.keys(OPTS)) if ($('opt' + k)) $('opt' + k).checked = OPTS[k];
+  const l = store.get('lang');
+  if (T[l]) lang = l;
+  const urlLang = new URLSearchParams(location.search).get('lang');   // odkaz ?lang=sk
+  if (T[urlLang]) lang = urlLang;
+  const cfg = store.get('settings') || {};
+  if (E.DIFF[cfg.diff]) S.diff = cfg.diff;
+  applyLanguage();
+  S.phase = 'generating';
+  start(false);
+
+  window.__sdk = { S, E, enter, select };   // na ladenie z konzoly
+})();

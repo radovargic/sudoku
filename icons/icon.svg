@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b7cf0"/><stop offset="1" stop-color="#2459c4"/></linearGradient></defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect x="96" y="96" width="320" height="320" rx="22" fill="#8d9bb0"/>
+  <g fill="#f9fbfc">
+    <rect x="110" y="110" width="92" height="92" rx="6"/><rect x="210" y="110" width="92" height="92" rx="6" fill="#dde3eb"/><rect x="310" y="110" width="92" height="92" rx="6"/>
+    <rect x="110" y="210" width="92" height="92" rx="6" fill="#dde3eb"/><rect x="210" y="210" width="92" height="92" rx="6"/><rect x="310" y="210" width="92" height="92" rx="6"/>
+    <rect x="110" y="310" width="92" height="92" rx="6"/><rect x="210" y="310" width="92" height="92" rx="6"/><rect x="310" y="310" width="92" height="92" rx="6" fill="#dde3eb"/>
+  </g>
+  <g font-family="Menlo, monospace" font-weight="700" font-size="74" text-anchor="middle" fill="#1d2430">
+    <text x="256" y="183">5</text><text x="156" y="283">9</text><text x="356" y="383">2</text>
+    <text x="256" y="283" fill="#2f6fdf">7</text><text x="156" y="383" fill="#2f6fdf">4</text>
+  </g>
+  <g font-family="Menlo, monospace" font-weight="700" font-size="32" text-anchor="middle" fill="#4a5669">
+    <text x="330" y="140">1</text><text x="382" y="140">3</text><text x="356" y="192">8</text>
+  </g>
+</svg>

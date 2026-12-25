@@ -1,0 +1,42 @@
+# Sudoku bez hádania
+
+Hrať online: **https://radovargic.github.io/sudoku/**
+
+Statická hra (HTML + CSS + JS, bez buildu a závislostí) v štýle Mínolovky bez hádania.
+Stačí otvoriť `index.html` v prehliadači.
+Rozhranie je v angličtine (predvolené) a v slovenčine, prepína sa vpravo hore.
+
+## Aplikácia na iPhone / Android (PWA)
+
+1. **iPhone:** otvor hru v **Safari**, ťukni na **⋯** vedľa adresy → **Zdieľať** → **Pridať na plochu** (na staršom iOS je ikona Zdieľať v dolnej lište).
+2. **Android:** v Chrome ťukni na **Inštalovať** v pruhu nad hrou, alebo menu ⋮ → **Inštalovať aplikáciu**.
+
+Po prvom otvorení funguje aj **offline**.
+Aktualizácia sa stiahne na pozadí a prejaví sa pri ďalšom spustení; verzia je vpravo hore pod prepínačom jazyka.
+
+## Súbory
+
+- `solver.js` – riešič, generátor, nápoveda a kód Workera (jedna funkcia `SudokuEngineFactory`).
+- `app.js` – rozhranie hry.
+- `index.html`, `style.css` – stránka a vzhľad.
+- `manifest.webmanifest`, `sw.js`, `icons/` – inštalácia ako aplikácia (PWA) a offline režim.
+- `test.js` – testy: `node test.js [počet_seedov] [obtiažnosť …]`.
+
+Pri vydaní zvýš `?v=` v `index.html`, `APP_VERSION`/`APP_DATE` v `app.js` a `VERSION` (a zoznam `ASSETS`) v `sw.js`.
+
+## Obtiažnosti
+
+| Obtiažnosť | Úroveň | Čo zadanie potrebuje |
+|---|---|---|
+| Ľahké, Stredné | 1 | jediné miesto, jediná možnosť (40 / 30 zadaných čísel) |
+| Ťažké | 2 | uzamknutí kandidáti, dvojice |
+| Expert | 3 | trojice, štvorica, X-Wing |
+| Majster | 4 | mrakodrap, XY-Wing, XYZ-Wing, Swordfish |
+
+Generátor odoberá čísla stredovo súmerne, kým sa zadanie dá vyriešiť dovolenými technikami.
+Prijme ho, len ak najvyššiu úroveň naozaj potrebuje; od úrovne 2 vyberá najťažšie z troch.
+
+## Tip alebo úvaha
+
+Správne číslo, ktoré sa pri doplnení ešte nedalo odvodiť technikami danej obtiažnosti, sa zobrazí fialovo s otáznikom.
+Riešič (`knowledge`, `certain`) vyškrtá kandidátov bez dopĺňania ďalších čísel a overí, či je číslo v políčku isté.
