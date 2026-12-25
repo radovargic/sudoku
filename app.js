@@ -3,7 +3,7 @@
   'use strict';
 
   // Verzia aplikácie: pri vydaní zvýš spolu s ?v= v index.html a VERSION v sw.js.
-  const APP_VERSION = 'v31', APP_DATE = '2026-12-25';
+  const APP_VERSION = 'v32', APP_DATE = '2026-12-25';
 
   const E = SudokuEngineFactory();
   const $ = (id) => document.getElementById(id);
@@ -44,7 +44,7 @@
       confirmNew: 'Rozohraná hra sa zahodí. Začať novú?', keepPlaying: 'Hrať ďalej',
       apply: 'Použiť krok', applyTitle: 'Urobiť tento krok za mňa (Enter)', close: 'Zavrieť',
       optTitle: 'Nastavenia', optFast: 'Rýchle ovládanie (klik na políčko zapíše zvolené číslo)', optRelated: 'Zvýrazniť riadok, stĺpec a štvorec', optSame: 'Zvýrazniť rovnaké čísla',
-      optErrors: 'Zvýrazniť chyby', optGuess: 'Zvýrazniť uhádnuté čísla (tipy)', optAuto: 'Po doplnení čísla vyškrtnúť kandidátov',
+      optErrors: 'Zvýrazniť chyby', optGuess: 'Rozpoznávať tipy (uhádnuté čísla)', optAuto: 'Po doplnení čísla vyškrtnúť kandidátov',
       optCounts: 'Počty zostávajúcich čísel na číselníku', optSure: 'Aj koľko z nich sa dá hneď určiť (napr. 2/3)',
       sureTitle: (n, m) => `Zostáva doplniť: ${m}, z toho sa dá hneď určiť: ${n}`, optTimer: 'Zobraziť čas',
       statsTitle: 'Náročnosť zadania',
@@ -119,7 +119,7 @@
         <li><b>Z</b> / <b>Y</b> – späť a znova, <b>H</b> – nápoveda, <b>Enter</b> – použiť krok nápovedy, <b>N</b> – nová hra.</li>
         <li><b>Nápoveda so zvoleným číslom</b> radí len s ním: najprv zelenou ukáže štvorce, kde sa dá hneď určiť (bodky značia náročnosť; zelený štítok = netreba kandidátov, oranžový = treba ich vyškrtávať), a po kliknutí na štvorec presné miesto aj dôvod.</li>
         <li><b>2/3</b> v rohu čísla na číselníku: zostáva doplniť tri a dve z nich sa dajú s istotou určiť už teraz, bez zapisovania iných čísel.</li>
-        <li><b>Fialové číslo s otáznikom</b> je tip: je správne, ale keď ste ho doplnili, technikami tejto obtiažnosti sa ešte odvodiť nedalo. <b>Červené s otáznikom</b> je nesprávny tip: nedalo sa ešte vedieť, že tam nepatrí. <b>Červené s bodkou</b> je chyba, ktorej sa už dalo vyhnúť.</li>
+        <li><b>Rozpoznávanie tipov</b> sa zapína v nastaveniach. <b>Fialové číslo s otáznikom</b> je potom tip: je správne, ale keď ste ho doplnili, technikami tejto obtiažnosti sa ešte odvodiť nedalo. <b>Červené s otáznikom</b> je nesprávny tip: nedalo sa ešte vedieť, že tam nepatrí. <b>Červené s bodkou</b> je chyba, ktorej sa už dalo vyhnúť.</li>
         <li><b>Kód</b> pod názvom obtiažnosti (napr. 40KA-AB93) označuje zadanie. Kto ho zadá cez tlačidlo <b>Kód</b>, dostane presne to isté sudoku.</li>
         <li>Každá obtiažnosť si pamätá svoju rozohranú hru.</li></ul>
         <h2>Obtiažnosti</h2><ul>
@@ -160,7 +160,7 @@
       confirmNew: 'Your current game will be discarded. Start a new one?', keepPlaying: 'Keep playing',
       apply: 'Apply step', applyTitle: 'Do this step for me (Enter)', close: 'Close',
       optTitle: 'Settings', optFast: 'Fast input (clicking a cell writes the chosen number)', optRelated: 'Highlight row, column and box', optSame: 'Highlight equal numbers',
-      optErrors: 'Highlight mistakes', optGuess: 'Highlight guessed numbers', optAuto: 'Remove candidates after placing a number',
+      optErrors: 'Highlight mistakes', optGuess: 'Detect guessed numbers', optAuto: 'Remove candidates after placing a number',
       optCounts: 'Remaining counts on the keypad', optSure: 'Also how many can be deduced right now (e.g. 2/3)',
       sureTitle: (n, m) => `Left to place: ${m}, can be deduced right now: ${n}`, optTimer: 'Show time',
       statsTitle: 'Puzzle difficulty',
@@ -234,7 +234,7 @@
         <li><b>Z</b> / <b>Y</b> – undo and redo, <b>H</b> – hint, <b>Enter</b> – apply the hinted step, <b>N</b> – new game.</li>
         <li><b>Hint with a number chosen</b> is about that number only: it first shows in green the boxes where it can be deduced (dots mark the difficulty; a green label = no candidates needed, orange = candidates must be eliminated), and clicking a box shows the exact place and the reason.</li>
         <li><b>2/3</b> in the corner of a keypad number: three are left to place and two of them can be deduced right now, without writing any other number first.</li>
-        <li>A <b>purple number with a question mark</b> is a guess: it is correct, but when you placed it, the techniques of this difficulty could not prove it yet. <b>Red with a question mark</b> is a wrong guess: there was no way to know yet that it does not belong there. <b>Red with a dot</b> is a mistake you could already have avoided.</li>
+        <li><b>Guess detection</b> can be turned on in Settings. A <b>purple number with a question mark</b> is then a guess: it is correct, but when you placed it, the techniques of this difficulty could not prove it yet. <b>Red with a question mark</b> is a wrong guess: there was no way to know yet that it does not belong there. <b>Red with a dot</b> is a mistake you could already have avoided.</li>
         <li>The <b>code</b> under the difficulty name (e.g. 40KA-AB93) identifies the puzzle. Anyone who enters it with the <b>Code</b> button gets exactly the same sudoku.</li>
         <li>Each difficulty remembers its own unfinished game.</li></ul>
         <h2>Difficulties</h2><ul>
@@ -285,7 +285,7 @@
   };
 
   // ================================================================ stav hry
-  const OPTS = { Fast: true, Guess: true, Sure: true, Related: true, Same: true, Errors: true, Auto: true, Counts: true, Timer: true };
+  const OPTS = { Fast: true, Guess: false, Sure: true, Related: true, Same: true, Errors: true, Auto: true, Counts: true, Timer: true };
   const S = {
     diff: 'easy',
     phase: 'idle',            // idle | generating | playing | won | solved
@@ -731,7 +731,8 @@
   // ================================================================ ťahy
   const snap = () => ({ val: S.val.slice(), notes: S.notes.slice(), cut: S.cut.slice(), guess: S.guess.slice(), known: S.known, cand: S.cand, phase: S.phase });
 
-  const tipCount = () => S.guess.filter((x, i) => x && S.val[i]).length;
+  // Tipy sa zaznamenávajú aj pri vypnutej voľbe, aby po jej zapnutí bolo vidieť aj tie skoršie.
+  const tipCount = () => OPTS.Guess ? S.guess.filter((x, i) => x && S.val[i]).length : 0;
 
   let verdict = '';           // hodnotenie práve doplneného čísla (kľúč hlášky), prázdne = niet čo hlásiť
 
@@ -1072,8 +1073,13 @@
     $('opt' + k).addEventListener('change', (e) => {
       OPTS[k] = e.target.checked;
       e.target.blur();
-      store.set('options', OPTS);
+      store.set('options', { ...OPTS, ver: 2 });
       if (k === 'Fast') { S.digit = 0; S.wipe = false; S.sel = -1; refreshMode(); }
+      if (k === 'Guess') {                       // hláška o tipe a počet tipov po dohraní
+        if (S.phase === 'won') S.status.p.tips = tipCount();
+        else if (S.phase === 'playing') S.status = modeStatus();
+        renderStatus();
+      }
       renderBoard(); renderPad(); renderBar();
     });
   }
@@ -1106,7 +1112,9 @@
   window.addEventListener('pagehide', save);
 
   // ================================================================ štart
-  Object.assign(OPTS, store.get('options') || {});
+  const { ver, ...opts } = store.get('options') || {};
+  if (!ver) delete opts.Guess;                   // do v31 bolo rozpoznávanie tipov zapnuté samo, nie voľbou hráča
+  Object.assign(OPTS, opts);
   for (const k of Object.keys(OPTS)) if ($('opt' + k)) $('opt' + k).checked = OPTS[k];
   const l = store.get('lang');
   if (T[l]) lang = l;

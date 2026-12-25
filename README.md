@@ -41,6 +41,7 @@ Prijme ho, len ak najvyššiu úroveň naozaj potrebuje; od úrovne 2 vyberá na
 
 ## Tip alebo úvaha
 
+Rozpoznávanie tipov je predvolene vypnuté, zapína sa v nastaveniach.
 Správne číslo, ktoré sa pri doplnení ešte nedalo odvodiť technikami danej obtiažnosti, sa zobrazí fialovo s otáznikom.
 Riešič (`knowledge`, `certain`) vyškrtá kandidátov bez dopĺňania ďalších čísel a overí, či je číslo v políčku isté.
 Nesprávne číslo má otáznik, ak sa ešte nedalo vylúčiť (nesprávny tip), inak bodku.
