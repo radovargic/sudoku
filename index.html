@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <main class="app">
@@ -111,6 +111,7 @@
         <label><input type="checkbox" id="optGuess"> <span data-i18n="optGuess"></span></label>
         <label><input type="checkbox" id="optAuto"> <span data-i18n="optAuto"></span></label>
         <label><input type="checkbox" id="optCounts"> <span data-i18n="optCounts"></span></label>
+        <label><input type="checkbox" id="optSure"> <span data-i18n="optSure"></span></label>
         <label><input type="checkbox" id="optTimer"> <span data-i18n="optTimer"></span></label>
       </div>
     </details>
@@ -119,8 +120,8 @@
 
   <section class="help" data-i18n-html="help"></section>
 </main>
-<script src="solver.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="solver.js?v=16"></script>
+<script src="app.js?v=16"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

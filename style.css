@@ -121,6 +121,8 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
 .key:hover { filter: brightness(1.05); }
 .key:active { border-color: #95a3b6 #cbd4e0 #cbd4e0 #95a3b6; }
 .key small { position: absolute; right: 4px; top: 3px; font: 600 13px/1 system-ui, sans-serif; color: #465266; }
+/* počty hore, číslica pod nimi, aby sa neprekrývali */
+.key:has(small) { display: flex; align-items: flex-end; justify-content: center; line-height: 1; padding: 0; height: 54px; }
 .key.done { opacity: .4; }
 .pad .key.on { background: var(--accent); border-color: #6b9af0 #1f4fa8 #1f4fa8 #6b9af0; color: #fff; opacity: 1; }
 .key.on small { color: #fff; }
@@ -154,7 +156,8 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
   .pad { gap: 3px; }
   .tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .key { height: 52px; font-size: 23px; border-width: 2px; }
-  .key small { right: 2px; top: 1px; font-size: 11px; }
+  .key:has(small) { height: 54px; padding-bottom: 6px; }
+  .key small { right: 2px; top: 2px; font-size: 11px; }
   .controls { padding: 8px 10px; gap: 8px; }
   .controls label { width: 100%; margin: 0; }
   .controls .btn { padding: 6px 11px; }

@@ -3,7 +3,7 @@
   'use strict';
 
   // Verzia aplikácie: pri vydaní zvýš spolu s ?v= v index.html a VERSION v sw.js.
-  const APP_VERSION = 'v15', APP_DATE = '2026-12-25';
+  const APP_VERSION = 'v16', APP_DATE = '2026-12-25';
 
   const E = SudokuEngineFactory();
   const $ = (id) => document.getElementById(id);
@@ -36,7 +36,8 @@
       apply: 'Použiť krok', applyTitle: 'Urobiť tento krok za mňa (Enter)', close: 'Zavrieť',
       optTitle: 'Nastavenia', optFast: 'Rýchle ovládanie (klik na políčko zapíše zvolené číslo)', optRelated: 'Zvýrazniť riadok, stĺpec a štvorec', optSame: 'Zvýrazniť rovnaké čísla',
       optErrors: 'Zvýrazniť chyby', optGuess: 'Zvýrazniť uhádnuté čísla (tipy)', optAuto: 'Po doplnení čísla vyškrtnúť kandidátov',
-      optCounts: 'Počty zostávajúcich čísel na klávesnici', optTimer: 'Zobraziť čas',
+      optCounts: 'Počty zostávajúcich čísel na číselníku', optSure: 'Aj koľko z nich sa dá hneď určiť (napr. 2/3)',
+      sureTitle: (n, m) => `Zostáva doplniť: ${m}, z toho sa dá hneď určiť: ${n}`, optTimer: 'Zobraziť čas',
       statsTitle: 'Náročnosť zadania',
       stStart: 'Vyberte políčko a doplňte číslo.',
       stFast: 'Zvoľte číslo na číselníku a klikajte na políčka.', stWipe: 'Mazanie: klikajte na políčka, ktoré chcete vyprázdniť.',
@@ -93,6 +94,7 @@
         <li><b>Šípky</b> – výber políčka, <b>1–9</b> – číslo, <b>Backspace</b> – zmazať. Funguje aj slovenská klávesnica bez Shiftu.</li>
         <li><b>Shift + číslo</b> alebo režim <b>Poznámky</b> (<b>P</b>) – kandidát. <b>K</b> – vyplniť alebo zmazať všetkých kandidátov.</li>
         <li><b>Z</b> / <b>Y</b> – späť a znova, <b>H</b> – nápoveda, <b>Enter</b> – použiť krok nápovedy, <b>N</b> – nová hra.</li>
+        <li><b>2/3</b> v rohu čísla na číselníku: zostáva doplniť tri a dve z nich sa dajú s istotou určiť už teraz, bez zapisovania iných čísel.</li>
         <li><b>Fialové číslo s otáznikom</b> je tip: je správne, ale keď ste ho doplnili, technikami tejto obtiažnosti sa ešte odvodiť nedalo.</li>
         <li>Každá obtiažnosť si pamätá svoju rozohranú hru.</li></ul>
         <h2>Obtiažnosti</h2><ul>
@@ -128,7 +130,8 @@
       apply: 'Apply step', applyTitle: 'Do this step for me (Enter)', close: 'Close',
       optTitle: 'Settings', optFast: 'Fast input (clicking a cell writes the chosen number)', optRelated: 'Highlight row, column and box', optSame: 'Highlight equal numbers',
       optErrors: 'Highlight mistakes', optGuess: 'Highlight guessed numbers', optAuto: 'Remove candidates after placing a number',
-      optCounts: 'Remaining counts on the keypad', optTimer: 'Show time',
+      optCounts: 'Remaining counts on the keypad', optSure: 'Also how many can be deduced right now (e.g. 2/3)',
+      sureTitle: (n, m) => `Left to place: ${m}, can be deduced right now: ${n}`, optTimer: 'Show time',
       statsTitle: 'Puzzle difficulty',
       stStart: 'Select a cell and enter a number.',
       stFast: 'Choose a number on the keypad and click cells.', stWipe: 'Erasing: click the cells you want to clear.',
@@ -184,6 +187,7 @@
         <li><b>Arrow keys</b> – select a cell, <b>1–9</b> – number, <b>Backspace</b> – erase.</li>
         <li><b>Shift + number</b> or <b>Notes</b> mode (<b>P</b>) – candidate. <b>K</b> – fill in or clear all candidates.</li>
         <li><b>Z</b> / <b>Y</b> – undo and redo, <b>H</b> – hint, <b>Enter</b> – apply the hinted step, <b>N</b> – new game.</li>
+        <li><b>2/3</b> in the corner of a keypad number: three are left to place and two of them can be deduced right now, without writing any other number first.</li>
         <li>A <b>purple number with a question mark</b> is a guess: it is correct, but when you placed it, the techniques of this difficulty could not prove it yet.</li>
         <li>Each difficulty remembers its own unfinished game.</li></ul>
         <h2>Difficulties</h2><ul>
@@ -234,7 +238,7 @@
   };
 
   // ================================================================ stav hry
-  const OPTS = { Fast: true, Guess: true, Related: true, Same: true, Errors: true, Auto: true, Counts: true, Timer: true };
+  const OPTS = { Fast: true, Guess: true, Sure: true, Related: true, Same: true, Errors: true, Auto: true, Counts: true, Timer: true };
   const S = {
     diff: 'easy',
     phase: 'idle',            // idle | generating | playing | won | solved
@@ -430,17 +434,36 @@
     });
   }
 
+  // Čo sa dá z plochy odvodiť práve teraz, technikami tejto obtiažnosti (nesprávne čísla sa neberú do úvahy).
+  function knowNow() {
+    const G = S.G;
+    return E.knowledge(G.N, S.val.map((v, k) => v === G.solution[k] ? v : 0), S.known, G.level);
+  }
+  // Pre každé číslo počet prázdnych políčok, do ktorých sa dá hneď s istotou doplniť.
+  let sureMemo = { key: '', n: [] };
+  function sureCounts() {
+    const G = S.G, key = G.seed + G.diff + '|' + S.val + '|' + (S.known ? S.known.full + '|' + S.known.lazy : '');
+    if (sureMemo.key !== key) {
+      const know = knowNow(), n = new Array(G.N + 1).fill(0);
+      S.val.forEach((v, i) => { if (!v && E.certain(G.N, know, i, G.solution[i])) n[G.solution[i]]++; });
+      sureMemo = { key, n };
+    }
+    return sureMemo.n;
+  }
+
   function renderPad() {
     if (!S.G) return;
-    const N = S.G.N;
+    const N = S.G.N, t = L(), sure = OPTS.Counts && OPTS.Sure && S.phase === 'playing' ? sureCounts() : null;
     $('pad').className = 'pad' + (S.mode === 'note' ? ' note' : '');
     for (const k of $('pad').children) {
-      const d = +k.dataset.d, left = N - S.val.filter((v) => v === d).length;
-      k.innerHTML = d + (OPTS.Counts ? `<small>${Math.max(0, left)}</small>` : '');
+      const d = +k.dataset.d, left = Math.max(0, N - S.val.filter((v) => v === d).length);
+      const now = sure && left ? Math.min(sure[d], left) : -1;
+      k.innerHTML = d + (OPTS.Counts ? `<small>${now >= 0 ? now + '/' : ''}${left}</small>` : '');
+      k.title = now >= 0 ? t.sureTitle(now, left) : '';
       k.setAttribute('aria-label', d);
       k.classList.toggle('on', d === active());
       k.setAttribute('aria-pressed', d === active());
-      k.classList.toggle('done', OPTS.Counts && left <= 0);
+      k.classList.toggle('done', OPTS.Counts && !left);
     }
     $('noteBtn').setAttribute('aria-pressed', S.mode === 'note');
     $('candBtn').setAttribute('aria-pressed', candOn());
@@ -555,8 +578,8 @@
 
   function put(i, d, byHint) {
     clearValue(i);
-    const G = S.G, right = S.val.map((v, k) => v === G.solution[k] ? v : 0);
-    S.known = E.knowledge(G.N, right, S.known, G.level);
+    const G = S.G;
+    S.known = knowNow();
     S.guess[i] = !byHint && d === G.solution[i] && !E.certain(G.N, S.known, i, d) ? 1 : 0;
     S.val[i] = d;
     S.notes[i] = 0;
