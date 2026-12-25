@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <main class="app">
@@ -141,9 +141,14 @@
 
   <section id="help" class="help" data-i18n-html="help"></section>
 </main>
-<script src="solver.js?v=25"></script>
-<script src="app.js?v=25"></script>
+<script src="solver.js?v=26"></script>
+<script src="app.js?v=26"></script>
 <script>
+// Keby sa pri aktualizácii zmiešala stará stránka s novým kódom a hra sa nespustila, raz sa načíta znova.
+try {
+  if (window.__sdk) sessionStorage.removeItem('sdk-reload');
+  else if (!sessionStorage.getItem('sdk-reload')) { sessionStorage.setItem('sdk-reload', '1'); setTimeout(() => location.reload(), 1500); }
+} catch (e) { /* úložisko nie je dostupné */ }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

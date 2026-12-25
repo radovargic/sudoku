@@ -1,14 +1,14 @@
 // Service worker: hra funguje offline po prvom otvorení.
-// Stratégia stale-while-revalidate: okamžite sa vráti verzia z cache a na pozadí
-// sa stiahne nová, ktorá sa použije pri ďalšom spustení.
+// Každá verzia má vlastnú nemennú cache. Nová sa stiahne celá na pozadí a použije sa pri ďalšom spustení.
+// Predošlá cache zostáva: stránka otvorená počas aktualizácie si z nej dočíta svoje pôvodné súbory.
 // Pri vydaní zvýš VERSION spolu s ?v= v index.html a APP_VERSION v app.js.
-const VERSION = 'sdk-v25';
+const VERSION = 'sdk-v26';
 const ASSETS = [
   './',
   'index.html',
-  'style.css?v=25',
-  'solver.js?v=25',
-  'app.js?v=25',
+  'style.css?v=26',
+  'solver.js?v=26',
+  'app.js?v=26',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',
@@ -18,28 +18,33 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    await cache.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })));   // nie zo starej HTTP cache
+    // GitHub Pages môže chvíľu podávať starú stránku; vtedy sa inštalácia zopakuje neskôr
+    const tag = VERSION.replace('sdk-v', 'app.js?v=');
+    for (const u of ['./', 'index.html']) {
+      if (!(await (await cache.match(u)).text()).includes(tag)) { await caches.delete(VERSION); throw new Error('stará stránka'); }
+    }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('sdk-') && k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil((async () => {
+    const num = (k) => +k.slice(5);
+    const old = (await caches.keys()).filter((k) => /^sdk-v\d+$/.test(k) && k !== VERSION).sort((a, b) => num(b) - num(a));
+    await Promise.all(old.slice(1).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith((async () => {
-    const cache = await caches.open(VERSION);
-    const cached = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });
-    const fresh = fetch(req).then((res) => {
-      if (res.ok) cache.put(req, res.clone());
-      return res;
-    }).catch(() => null);
-    if (cached) { e.waitUntil(fresh); return cached; }
-    return (await fresh) || (req.mode === 'navigate' ? cache.match('index.html') : Response.error());
+    const page = req.mode === 'navigate', cache = await caches.open(VERSION);
+    return (await cache.match(req, { ignoreSearch: page })) || (!page && await caches.match(req))
+      || fetch(req).catch(async () => (page && await cache.match('index.html')) || Response.error());
   })());
 });
