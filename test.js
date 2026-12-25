@@ -101,5 +101,30 @@ for (const diff of diffs) {
   notes[i] = E.bit(r.solution[i] % 9 + 1);
   assert.deepStrictEqual(E.hint(9, r.puzzle, r.solution, notes), { kind: 'missing', cells: [i] });
 }
+// kód zadania: tam a späť, odolnosť voči preklepom
+{
+  const rnd = E.mulberry32(7), abc = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  for (const diff of Object.keys(E.DIFF)) {
+    for (const seed of [0, 1, 2 ** 32 - 1, ...Array.from({ length: 200 }, () => Math.floor(rnd() * 2 ** 32))]) {
+      const code = E.codeOf(diff, seed);
+      assert.ok(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(code));
+      assert.deepStrictEqual(E.parseCode(code), { diff, seed });
+      assert.deepStrictEqual(E.parseCode(' ' + code.toLowerCase().replace('-', ' ').replace(/0/g, 'o').replace(/1/g, 'l')), { diff, seed });
+      const raw = code.replace('-', ''), i = Math.floor(rnd() * 8);
+      for (const ch of abc) {
+        const zero = (x) => x === '0' || x === 'Z';           // jediná zámena, ktorú kontrola mod 31 nevidí
+        if (ch !== raw[i] && !(zero(ch) && zero(raw[i]))) assert.strictEqual(E.parseCode(raw.slice(0, i) + ch + raw.slice(i + 1)), null);
+      }
+    }
+  }
+  for (const bad of ['', 'ABC', '0000-000', 'UUUU-UUUU', '0000-00000']) assert.strictEqual(E.parseCode(bad), null);
+}
+// Kódy, ktoré už ľudia majú, musia ďalej otvárať tie isté zadania. Ak toto spadne, generátor sa zmenil:
+// treba zvýšiť GEN v solver.js a hodnoty tu obnoviť.
+{
+  const hash = (a) => a.reduce((h, x) => (Math.imul(h, 31) + x) >>> 0, 7);
+  const golden = { easy: 1946429462, medium: 1528905604, hard: 1416012238, expert: 494502774, master: 1237294104 };
+  for (const diff of diffs) assert.strictEqual(hash(E.generateSync(diff, 123456789).puzzle), golden[diff], `${diff}: generátor dáva iné zadanie, zvýš GEN`);
+}
 console.log('Overené výskyty techník:', JSON.stringify(found));
 console.log('OK');

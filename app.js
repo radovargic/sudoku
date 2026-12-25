@@ -3,7 +3,7 @@
   'use strict';
 
   // Verzia aplikácie: pri vydaní zvýš spolu s ?v= v index.html a VERSION v sw.js.
-  const APP_VERSION = 'v16', APP_DATE = '2026-12-25';
+  const APP_VERSION = 'v20', APP_DATE = '2026-12-25';
 
   const E = SudokuEngineFactory();
   const $ = (id) => document.getElementById(id);
@@ -13,6 +13,9 @@
 
   // ikona Zdieľať v iOS (štvorec so šípkou hore)
   const SHARE_ICO = '<svg class="share-ico" viewBox="0 0 20 24" aria-hidden="true"><path d="M10 2v13M5.5 6.5 10 2l4.5 4.5M6.5 10H4v12h12V10h-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  // Riadky sa označujú písmenami zdola nahor: A je najspodnejší.
+  const rowName = (r, N) => String.fromCharCode(64 + N - r);
 
   const T = {
     sk: {
@@ -31,6 +34,11 @@
       undo: 'Späť', undoTitle: 'Vrátiť posledný ťah (Z)', redo: 'Znova', redoTitle: 'Zopakovať vrátený ťah (Y)',
       erase: 'Zmazať', eraseTitle: 'Zmazať políčko (Backspace)',
       cellsLeft: 'Zostáva doplniť', time: 'Čas', boardLabel: 'Hracia plocha', emptyCell: 'prázdne',
+      code: 'Kód', codeTitle: 'Kód tohto zadania; kto ho zadá, dostane to isté sudoku', codeMine: 'Kód tohto zadania', copy: 'Kopírovať', copied: 'Skopírované',
+      copyManual: 'Kód je označený, skopírujte ho.', codeOther: 'Zadať kód od niekoho iného', open: 'Otvoriť',
+      codeNone: 'Táto hra vznikla v staršej verzii a kód nemá. Dostane ho každá nová hra.',
+      codeBad: 'Tento kód neplatí. Skontrolujte, či v ňom nie je preklep.', codeSame: 'Toto zadanie práve hráte.',
+      confirmCode: (n) => `Rozohraná hra (${n}) sa zahodí. Otvoriť zadanie z kódu?`,
       genTitle: 'Hľadám čo najťažšie zadanie…', prog: (p) => `Preskúmané zadania: ${p.tries}, vyhovujúce: ${p.found} z ${p.pool}`,
       confirmNew: 'Rozohraná hra sa zahodí. Začať novú?', keepPlaying: 'Hrať ďalej',
       apply: 'Použiť krok', applyTitle: 'Urobiť tento krok za mňa (Enter)', close: 'Zavrieť',
@@ -43,6 +51,9 @@
       stFast: 'Zvoľte číslo na číselníku a klikajte na políčka.', stWipe: 'Mazanie: klikajte na políčka, ktoré chcete vyprázdniť.',
       stNote: 'Poznámky: čísla sa zapisujú ako kandidáti.',
       stGuess: 'Správne, ale v tejto chvíli sa to ešte nedalo odvodiť. Bol to tip.', tip: 'tip',
+      stBadGuess: 'Nesprávne, ale v tejto chvíli sa to ešte nedalo vedieť. Bol to tip.',
+      stBadKnown: 'Nesprávne. Čo patrí do tohto políčka, sa už dalo odvodiť.',
+      stBadRuled: 'Nesprávne. Toto číslo sa tu už dalo vylúčiť.',
       stFull: 'Mriežka je plná, ale niečo v nej nesedí.',
       stSolved: 'Riešenie je doplnené. Tlačidlom Späť sa vrátite do hry.',
       stWon: (p) => `Vyriešené za ${p.t}` + (p.hints ? `, nápovedy: ${p.hints}` : ' bez nápovedy') + (p.tips ? `, tipy: ${p.tips}` : '') + '! 🎉',
@@ -60,11 +71,11 @@
       hintMissing: 'Vo zvýraznenom políčku chýba medzi kandidátmi správne číslo. Treba doň kandidátov doplniť.',
       hintFix: 'Oprava',
       hintText(s, N) {
-        const inU = (u) => u < N ? `v riadku ${u + 1}` : u < 2 * N ? `v stĺpci ${u - N + 1}` : `vo štvorci ${u - 2 * N + 1}`;
-        const ofU = (u) => u < N ? `riadku ${u + 1}` : u < 2 * N ? `stĺpca ${u - N + 1}` : `štvorca ${u - 2 * N + 1}`;
+        const inU = (u) => u < N ? `v riadku ${rowName(u, N)}` : u < 2 * N ? `v stĺpci ${u - N + 1}` : `vo štvorci ${u - 2 * N + 1}`;
+        const ofU = (u) => u < N ? `riadku ${rowName(u, N)}` : u < 2 * N ? `stĺpca ${u - N + 1}` : `štvorca ${u - 2 * N + 1}`;
         const d = s.ds[0], ds = and(s.ds, 'a'), W = (u) => { const x = inU(u); return x[0].toUpperCase() + x.slice(1); };
         const n = s.src.length, slovo = ['', '', 'dve', 'tri', 'štyri'][n];
-        const at = s.place && `Riadok ${Math.floor(s.place.c / N) + 1}, stĺpec ${s.place.c % N + 1}: patrí sem ${s.place.d}. `;
+        const at = s.place && `Riadok ${rowName(Math.floor(s.place.c / N), N)}, stĺpec ${s.place.c % N + 1}: patrí sem ${s.place.d}. `;
         const riadky = s.units[0] < N ? ['riadkoch', 'stĺpcoch', 'stĺpcov'] : ['stĺpcoch', 'riadkoch', 'riadkov'];
         switch (s.tech) {
           case 'fullHouse': return at + `${W(s.units[0])} je to posledné voľné políčko.`;
@@ -95,7 +106,8 @@
         <li><b>Shift + číslo</b> alebo režim <b>Poznámky</b> (<b>P</b>) – kandidát. <b>K</b> – vyplniť alebo zmazať všetkých kandidátov.</li>
         <li><b>Z</b> / <b>Y</b> – späť a znova, <b>H</b> – nápoveda, <b>Enter</b> – použiť krok nápovedy, <b>N</b> – nová hra.</li>
         <li><b>2/3</b> v rohu čísla na číselníku: zostáva doplniť tri a dve z nich sa dajú s istotou určiť už teraz, bez zapisovania iných čísel.</li>
-        <li><b>Fialové číslo s otáznikom</b> je tip: je správne, ale keď ste ho doplnili, technikami tejto obtiažnosti sa ešte odvodiť nedalo.</li>
+        <li><b>Fialové číslo s otáznikom</b> je tip: je správne, ale keď ste ho doplnili, technikami tejto obtiažnosti sa ešte odvodiť nedalo. <b>Červené s otáznikom</b> je nesprávny tip: nedalo sa ešte vedieť, že tam nepatrí. <b>Červené s bodkou</b> je chyba, ktorej sa už dalo vyhnúť.</li>
+        <li><b>Kód</b> pod názvom obtiažnosti (napr. 40KA-AB93) označuje zadanie. Kto ho zadá cez tlačidlo <b>Kód</b>, dostane presne to isté sudoku.</li>
         <li>Každá obtiažnosť si pamätá svoju rozohranú hru.</li></ul>
         <h2>Obtiažnosti</h2><ul>
         <li><b>Ľahké, Stredné</b> – stačí hľadať jediné miesto pre číslo alebo jediné možné číslo pre políčko. Líšia sa počtom zadaných čísel: približne 40 a približne 30.</li>
@@ -125,6 +137,11 @@
       undo: 'Undo', undoTitle: 'Take back the last move (Z)', redo: 'Redo', redoTitle: 'Repeat the undone move (Y)',
       erase: 'Erase', eraseTitle: 'Clear the cell (Backspace)',
       cellsLeft: 'Cells left', time: 'Time', boardLabel: 'Game board', emptyCell: 'empty',
+      code: 'Code', codeTitle: 'The code of this puzzle; anyone who enters it gets the same sudoku', codeMine: 'Code of this puzzle', copy: 'Copy', copied: 'Copied',
+      copyManual: 'The code is selected, copy it.', codeOther: 'Enter a code from someone else', open: 'Open',
+      codeNone: 'This game comes from an older version and has no code. Every new game gets one.',
+      codeBad: 'This code is not valid. Please check it for typos.', codeSame: 'You are already playing this puzzle.',
+      confirmCode: (n) => `Your current game (${n}) will be discarded. Open the puzzle from the code?`,
       genTitle: 'Looking for the hardest puzzle…', prog: (p) => `Puzzles examined: ${p.tries}, matching: ${p.found} of ${p.pool}`,
       confirmNew: 'Your current game will be discarded. Start a new one?', keepPlaying: 'Keep playing',
       apply: 'Apply step', applyTitle: 'Do this step for me (Enter)', close: 'Close',
@@ -137,6 +154,9 @@
       stFast: 'Choose a number on the keypad and click cells.', stWipe: 'Erasing: click the cells you want to clear.',
       stNote: 'Notes: numbers are written as candidates.',
       stGuess: 'Correct, but it could not be deduced at this point yet. It was a guess.', tip: 'guess',
+      stBadGuess: 'Wrong, but there was no way to know that yet. It was a guess.',
+      stBadKnown: 'Wrong. The number for this cell could already be deduced.',
+      stBadRuled: 'Wrong. This number could already be ruled out here.',
       stFull: 'The grid is full, but something in it is wrong.',
       stSolved: 'The solution is filled in. Press Undo to return to your game.',
       stWon: (p) => `Solved in ${p.t}` + (p.hints ? `, hints: ${p.hints}` : ' without hints') + (p.tips ? `, guesses: ${p.tips}` : '') + '! 🎉',
@@ -154,10 +174,10 @@
       hintMissing: 'The correct number is missing from the candidates in the highlighted cell. Its candidates need to be restored.',
       hintFix: 'Correction',
       hintText(s, N) {
-        const U = (u) => u < N ? `row ${u + 1}` : u < 2 * N ? `column ${u - N + 1}` : `box ${u - 2 * N + 1}`;
+        const U = (u) => u < N ? `row ${rowName(u, N)}` : u < 2 * N ? `column ${u - N + 1}` : `box ${u - 2 * N + 1}`;
         const d = s.ds[0], ds = and(s.ds, 'and'), n = s.src.length;
         const word = ['', '', 'two', 'three', 'four'][n];
-        const at = s.place && `Row ${Math.floor(s.place.c / N) + 1}, column ${s.place.c % N + 1} is ${s.place.d}. `;
+        const at = s.place && `Row ${rowName(Math.floor(s.place.c / N), N)}, column ${s.place.c % N + 1} is ${s.place.d}. `;
         const ln = s.units[0] < N ? ['rows', 'columns', 'column'] : ['columns', 'rows', 'row'];
         switch (s.tech) {
           case 'fullHouse': return at + `It is the last free cell in ${U(s.units[0])}.`;
@@ -188,7 +208,8 @@
         <li><b>Shift + number</b> or <b>Notes</b> mode (<b>P</b>) – candidate. <b>K</b> – fill in or clear all candidates.</li>
         <li><b>Z</b> / <b>Y</b> – undo and redo, <b>H</b> – hint, <b>Enter</b> – apply the hinted step, <b>N</b> – new game.</li>
         <li><b>2/3</b> in the corner of a keypad number: three are left to place and two of them can be deduced right now, without writing any other number first.</li>
-        <li>A <b>purple number with a question mark</b> is a guess: it is correct, but when you placed it, the techniques of this difficulty could not prove it yet.</li>
+        <li>A <b>purple number with a question mark</b> is a guess: it is correct, but when you placed it, the techniques of this difficulty could not prove it yet. <b>Red with a question mark</b> is a wrong guess: there was no way to know yet that it does not belong there. <b>Red with a dot</b> is a mistake you could already have avoided.</li>
+        <li>The <b>code</b> under the difficulty name (e.g. 40KA-AB93) identifies the puzzle. Anyone who enters it with the <b>Code</b> button gets exactly the same sudoku.</li>
         <li>Each difficulty remembers its own unfinished game.</li></ul>
         <h2>Difficulties</h2><ul>
         <li><b>Easy, Medium</b> – finding the only place for a number or the only number for a cell is enough. They differ in the count of given numbers: about 40 and about 30.</li>
@@ -244,7 +265,7 @@
     phase: 'idle',            // idle | generating | playing | won | solved
     G: null,                  // zadanie z generátora
     val: [], notes: [],
-    guess: [],                // 1 = správne číslo, ktoré sa pri doplnení ešte nedalo odvodiť
+    guess: [],                // 1 = tip: pri doplnení sa číslo ešte nedalo odvodiť (správne) ani vylúčiť (nesprávne)
     known: null,              // kandidáti, ktorých sa dalo doteraz logicky vyškrtnúť
     cand: false,              // zapnuté tlačidlo Kandidáti
     sel: -1, mode: 'num',     // num | note
@@ -310,15 +331,15 @@
     if (st.done) { pending = null; begin(st.result, null); }
   }
 
-  function start(fresh) {
+  // fresh = nové zadanie; seed len pri otvorení podľa kódu, inak náhodný
+  function start(fresh, seed = (Math.random() * 2 ** 32) >>> 0) {
     clearTimeout(ovTimer);
     pending = null;
-    $('overlay').hidden = $('confirm').hidden = true;
+    $('overlay').hidden = $('confirm').hidden = $('codeBox').hidden = true;
     store.set('settings', { diff: S.diff });
     if (!fresh && resume()) return;
     S.phase = 'generating';
     S.hint = null; renderHint();
-    const seed = (Math.random() * 2 ** 32) >>> 0;
     $('progBar').style.width = '8%';
     ovTimer = setTimeout(() => { $('overlay').hidden = S.phase !== 'generating'; }, 150);
     generate({ id: ++S.gen, diff: S.diff, seed });
@@ -343,9 +364,66 @@
     save();
   }
 
+  let onYes = null;
+  function ask(text, yes, fn) {
+    $('confirmText').textContent = text;
+    $('confirmYes').textContent = yes;
+    onYes = fn;
+    $('confirm').hidden = false;
+    $('confirmYes').focus();
+  }
   function askNew() {
-    if (S.phase === 'playing' && S.moved) { $('confirm').hidden = false; $('confirmYes').focus(); }
+    if (S.phase === 'playing' && S.moved) ask(L().confirmNew, L().newGame, () => start(true));
     else start(true);
+  }
+
+  // ================================================================ kód zadania
+  // Hra z verzie bez kódov ho dostane, len ak generátor pre jej číslo naozaj dá to isté zadanie.
+  // (Skúša sa len na úrovni 1, kde to trvá pár milisekúnd.)
+  function gameCode() {
+    const G = S.G;
+    if (!G) return '';
+    if (G.gen === undefined) G.gen = G.level === 1 && String(E.generateSync(G.diff, G.seed).puzzle) === String(G.puzzle) ? E.GEN : 0;
+    return G.gen === E.GEN ? E.codeOf(G.diff, G.seed) : '';
+  }
+  const dialogOpen = () => !$('confirm').hidden || !$('codeBox').hidden;
+
+  function openCodeBox() {
+    if (S.phase === 'generating') return;
+    const code = gameCode();
+    $('confirm').hidden = true;
+    $('codeBox').hidden = false;
+    $('codeOut').textContent = code;
+    $('codeRow').hidden = !code;
+    $('codeInput').value = '';
+    $('codeMsg').textContent = code ? '' : L().codeNone;
+    $(code ? 'codeCopy' : 'codeInput').focus();
+  }
+
+  async function copyCode() {
+    const t = L();
+    let ok = false;
+    try { await navigator.clipboard.writeText($('codeOut').textContent); ok = true; } catch (e) {
+      getSelection().selectAllChildren($('codeOut'));    // vo vloženej stránke môže byť schránka zakázaná
+      try { ok = document.execCommand('copy'); } catch (e2) { /* ostane označený */ }
+    }
+    $('codeMsg').textContent = ok ? t.copied : t.copyManual;
+  }
+
+  function openCode() {
+    const t = L(), c = E.parseCode($('codeInput').value);
+    if (!c) { $('codeMsg').textContent = t.codeBad; $('codeInput').focus(); return; }
+    const here = c.diff === S.diff, old = here ? S : store.get('game-' + c.diff);
+    const same = old && old.G && old.G.seed === c.seed && old.G.gen === E.GEN;
+    if (same && here) { $('codeMsg').textContent = t.codeSame; return; }
+    $('codeBox').hidden = true;
+    $('codeInput').blur();
+    const go = () => {
+      if (!here) { save(); S.phase = 'generating'; S.diff = c.diff; $('diff').value = c.diff; }
+      start(!same, c.seed);                              // rozohrané zadanie s týmto kódom sa len otvorí
+    };
+    if (!same && old && old.phase === 'playing' && old.moved) ask(t.confirmCode(t.names[c.diff]), t.open, go);
+    else go();
   }
 
   // ================================================================ vykreslenie
@@ -362,6 +440,7 @@
       b.appendChild(d);
       S.cells.push(d);
     }
+    $('rowNames').innerHTML = Array.from({ length: g.N }, (_, r) => `<span>${rowName(r, g.N)}</span>`).join('');
     const pad = $('pad');
     pad.innerHTML = '';
     for (let d = 1; d <= g.N; d++) {
@@ -375,7 +454,7 @@
   function fit() {
     if (!S.G) return;
     const N = S.G.N, narrow = window.innerWidth <= 760;
-    const w = document.documentElement.clientWidth - 28 - (narrow ? 14 : 26);
+    const w = document.documentElement.clientWidth - 28 - (narrow ? 14 + 15 : 26 + 40);   // vrátane miesta na písmená riadkov
     // na počítači sa plocha s číselníkom a nástrojmi zmestí na výšku okna
     const h = narrow ? Infinity : Math.max(400, window.innerHeight - 220);
     const size = Math.floor((Math.min(w, h) - 10 - N) / N);
@@ -430,7 +509,7 @@
         el.innerHTML = html + '</div>';
       } else el.innerHTML = '';
       el.setAttribute('aria-selected', i === S.sel);
-      el.setAttribute('aria-label', `${t.row} ${r + 1}, ${t.col} ${c + 1}: ${v ? v + (tip ? ' (' + t.tip + ')' : '') : (m ? t.cand + ' ' + E.digits(m).join(' ') : t.emptyCell)}`);
+      el.setAttribute('aria-label', `${t.row} ${rowName(r, g.N)}, ${t.col} ${c + 1}: ${v ? v + (tip ? ' (' + t.tip + ')' : '') : (m ? t.cand + ' ' + E.digits(m).join(' ') : t.emptyCell)}`);
     });
   }
 
@@ -478,6 +557,7 @@
     $('cellsLeft').textContent = String(S.val.filter((v) => !v).length).padStart(2, '0');
     $('time').textContent = OPTS.Timer ? fmt(S.elapsed) : '–:––';
     $('gameName').textContent = t.names[S.diff];
+    $('codeTag').textContent = gameCode();
   }
 
   function renderStatus() {
@@ -537,17 +617,20 @@
 
   const tipCount = () => S.guess.filter((x, i) => x && S.val[i]).length;
 
+  let verdict = '';           // hodnotenie práve doplneného čísla (kľúč hlášky), prázdne = niet čo hlásiť
+
   // Vykoná zmenu ako jeden vratný ťah.
   function move(fn) {
     if (S.phase !== 'playing') return;
-    const before = snap(), tips = tipCount();
+    const before = snap();
+    verdict = '';
     fn();
     if (['val', 'notes'].every((k) => S[k].every((x, i) => x === before[k][i])) && S.cand === before.cand) { select(S.sel); return; }
     S.undo.push(before);
     S.redo = [];
     S.moved = true;
     after();
-    if (S.phase === 'playing' && OPTS.Guess && OPTS.Errors && tipCount() > tips && !S.val.every(Boolean)) { S.status = { key: 'stGuess', cls: 'tip' }; renderStatus(); }
+    if (S.phase === 'playing' && OPTS.Guess && OPTS.Errors && verdict && !S.val.every(Boolean)) { S.status = { key: verdict, cls: verdict === 'stGuess' ? 'tip' : 'lose' }; renderStatus(); }
   }
 
   function after() {
@@ -580,7 +663,18 @@
     clearValue(i);
     const G = S.G;
     S.known = knowNow();
-    S.guess[i] = !byHint && d === G.solution[i] && !E.certain(G.N, S.known, i, d) ? 1 : 0;
+    const right = G.solution[i], sure = E.certain(G.N, S.known, i, right);
+    if (!byHint) {
+      if (d === right) verdict = sure ? '' : 'stGuess';
+      else if (sure) verdict = 'stBadKnown';
+      else {
+        // vylúčené = vyškrtnuté z kandidátov, alebo má d isté miesto inde v tom istom riadku, stĺpci či štvorci
+        const out = !(S.known.full[i] & S.known.lazy[i] & E.bit(d)) ||
+          [...geo().peers[i]].some((p) => G.solution[p] === d && (S.val[p] === d || E.certain(G.N, S.known, p, d)));
+        verdict = out ? 'stBadRuled' : 'stBadGuess';
+      }
+    }
+    S.guess[i] = verdict === 'stGuess' || verdict === 'stBadGuess' ? 1 : 0;
     S.val[i] = d;
     S.notes[i] = 0;
     if (OPTS.Auto) for (const p of geo().peers[i]) S.notes[p] &= ~E.bit(d);
@@ -643,6 +737,7 @@
     if (S.phase !== 'playing') return;
     S.undo.push(snap());
     S.redo = [];
+    S.guess = S.guess.map((x, i) => S.val[i] === S.G.solution[i] ? x : 0);
     S.val = S.G.solution.slice();
     S.phase = 'solved';
     S.hints++;                       // ukázané riešenie sa vo výsledku ráta ako nápoveda
@@ -748,7 +843,7 @@
   const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
   document.addEventListener('keydown', (e) => {
     if (e.target.matches('input, select, textarea') || !S.G) return;
-    if (!$('confirm').hidden) { if (e.key === 'Escape') $('confirm').hidden = true; return; }
+    if (dialogOpen()) { if (e.key === 'Escape') $('confirm').hidden = $('codeBox').hidden = true; return; }
     const k = e.key.toLowerCase();
     if (e.metaKey || e.ctrlKey) {
       if (k === 'z') { e.preventDefault(); if (e.shiftKey) travel(S.redo, S.undo); else travel(S.undo, S.redo); }
@@ -779,7 +874,13 @@
   on('installBtn', () => { const e = installEvent; installEvent = null; renderInstallTip(); if (e) e.prompt(); });
   on('installClose', () => { store.set('install-dismissed', 1); renderInstallTip(); });
   on('newGame', askNew);
-  on('confirmYes', () => start(true));
+  on('confirmYes', () => { $('confirm').hidden = true; onYes(); });
+  on('codeBtn', () => { if ($('codeBox').hidden) openCodeBox(); else $('codeBox').hidden = true; });
+  on('codeTag', openCodeBox);
+  on('codeCopy', copyCode);
+  on('codeClose', () => { $('codeBox').hidden = true; });
+  $('codeForm').addEventListener('submit', (e) => { e.preventDefault(); openCode(); });
+  $('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Escape') $('codeBox').hidden = true; });
   on('confirmNo', () => { $('confirm').hidden = true; });
   on('hintBtn', showHint);
   on('hintApply', applyHint);
@@ -823,7 +924,7 @@
   setInterval(() => {
     const now = performance.now(), dt = now - last;
     last = now;
-    if (S.phase !== 'playing' || document.hidden || !$('confirm').hidden) return;
+    if (S.phase !== 'playing' || document.hidden || dialogOpen()) return;
     const s0 = Math.floor(S.elapsed / 1000);
     S.elapsed += Math.min(dt, 1000);
     const s1 = Math.floor(S.elapsed / 1000);

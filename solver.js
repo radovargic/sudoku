@@ -352,6 +352,10 @@ function SudokuEngineFactory() {
     master: { N: 9, level: 4, clues: 0, pool: 3 },
   };
 
+  // Verzia generátora. ZVÝŠIŤ pri každej zmene, po ktorej (diff, seed) dá iné zadanie (generátor, DIFF,
+  // techniky, WEIGHT) – staré kódy sa potom odmietnu, namiesto toho, aby ticho otvorili iné zadanie.
+  const GEN = 1;
+
   // Pre rovnaké (diff, seed) dá vždy rovnaké zadanie, nezávisle od rýchlosti počítača.
   function Generator(diff, seed) {
     const o = DIFF[diff], g = geom(o.N), rnd = mulberry32(seed);
@@ -376,7 +380,7 @@ function SudokuEngineFactory() {
       if (r.level !== o.level) return;
       found++;
       if (!best || r.score > best.score) {
-        best = { diff, seed, N: o.N, puzzle: p, solution, clues, level: r.level, score: r.score, counts: r.counts };
+        best = { diff, seed, gen: GEN, N: o.N, puzzle: p, solution, clues, level: r.level, score: r.score, counts: r.counts };
       }
     }
     this.step = function (ms) {
@@ -388,6 +392,26 @@ function SudokuEngineFactory() {
     };
   }
   const generateSync = (diff, seed) => new Generator(diff, seed).step(Infinity).result;
+
+  // ---------------------------------------------------------------- kód zadania
+  // 8 znakov Crockfordovej abecedy (bez I, L, O, U): 7 × 5 bitov = obtiažnosť a seed, posledný je kontrolný.
+  const ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', CODE_DIFFS = ['easy', 'medium', 'hard', 'expert', 'master'];
+  const checkDigit = (ds) => ds.reduce((s, d, i) => s + (i + 2) * d, GEN) % 31;
+  function codeOf(diff, seed) {
+    let v = CODE_DIFFS.indexOf(diff) * 2 ** 32 + seed;
+    const ds = [];
+    for (let i = 0; i < 7; i++) { ds.unshift(v % 32); v = Math.floor(v / 32); }
+    const s = [...ds, checkDigit(ds)].map((d) => ABC[d]).join('');
+    return s.slice(0, 4) + '-' + s.slice(4);
+  }
+  // Vráti { diff, seed }, alebo null pri preklepe či kóde z inej verzie generátora.
+  function parseCode(text) {
+    const s = String(text).toUpperCase().replace(/[\s\-–—]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+    const ds = [...s].map((ch) => ABC.indexOf(ch));
+    if (ds.length !== 8 || ds.includes(-1) || checkDigit(ds.slice(0, 7)) !== ds[7]) return null;
+    const v = ds.slice(0, 7).reduce((a, d) => a * 32 + d, 0), diff = CODE_DIFFS[Math.floor(v / 2 ** 32)];
+    return diff ? { diff, seed: v % 2 ** 32 } : null;
+  }
 
   // ---------------------------------------------------------------- nápoveda
   // Vráti { kind: 'wrong', cells } | { kind: 'missing', cells } | { kind: 'step', step, cand } | null.
@@ -456,7 +480,7 @@ function SudokuEngineFactory() {
 
   return {
     geom, bit, count, digits, candidates, nextStep, applyStep, solveLogic, bruteForce,
-    Generator, generateSync, hint, knowledge, certain, workerMain, mulberry32, DIFF, LEVEL, WEIGHT, TECHS, MAX_LEVEL, FINDERS,
+    Generator, generateSync, GEN, codeOf, parseCode, hint, knowledge, certain, workerMain, mulberry32, DIFF, LEVEL, WEIGHT, TECHS, MAX_LEVEL, FINDERS,
   };
 }
 

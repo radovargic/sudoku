@@ -53,7 +53,7 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
   margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
   padding: 12px; display: flex; flex-direction: column; align-items: center;
 }
-.play { display: grid; gap: 12px; justify-content: center; max-width: 100%; }
+.play { display: grid; gap: 12px; justify-content: center; max-width: 100%; padding: 0 20px; }
 .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
 .counter {
   font: 700 20px/1 ui-monospace, "SF Mono", Menlo, monospace; background: #1d2430; color: #ff5a4e;
@@ -63,6 +63,11 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
 .game-name { font-size: 13px; line-height: 1.25; color: var(--muted); text-align: center; }
 
 .board-wrap { position: relative; }
+/* písmená riadkov vľavo od plochy; rovnaký rozostup ako majú riadky plochy */
+.row-names {
+  position: absolute; right: 100%; top: 0; width: 20px; padding-top: 5px; display: grid; grid-auto-rows: var(--cell); gap: 1px;
+  place-items: center; font: 600 14px/1 system-ui, sans-serif; color: var(--muted); user-select: none; -webkit-user-select: none;
+}
 .board {
   display: grid; grid-template-columns: repeat(var(--n), var(--cell)); grid-auto-rows: var(--cell);
   gap: 1px; padding: 5px; background: var(--frame); border-radius: 6px; width: max-content;
@@ -86,6 +91,8 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
 .cell.bad::after { content: ""; position: absolute; right: 4px; top: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
 .cell.tip { color: var(--tip); }
 .cell.tip::after { content: "?"; position: absolute; right: 4px; top: 3px; font: 700 13px/1 system-ui, sans-serif; color: var(--tip); }
+.cell.bad.tip { color: var(--bad); }
+.cell.bad.tip::after { color: var(--bad); background: none; width: auto; height: auto; border-radius: 0; }
 .status.tip { color: var(--tip); font-weight: 600; }
 .cell.sel { outline: 3px solid var(--accent); outline-offset: -3px; z-index: 1; }
 .cell.hint-src { outline: 3px solid #f08a14; outline-offset: -3px; z-index: 2; }
@@ -136,6 +143,16 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
 .ov-text { font-size: 13px; color: var(--muted); margin-top: 8px; }
 .ov-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 
+.code-tag { display: block; margin: 1px auto 0; padding: 2px 4px; border: 0; background: none; cursor: pointer; font: 600 13px/1.2 ui-monospace, "SF Mono", Menlo, monospace; color: var(--accent); }
+.code-tag:hover { text-decoration: underline; }
+.code-tag:empty { display: none; }
+.code-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+.code-out { flex: 1; white-space: nowrap; font: 700 18px/1.2 ui-monospace, "SF Mono", Menlo, monospace; user-select: all; -webkit-user-select: all; }
+.code-in { flex: 1; min-width: 0; height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; font: 600 16px/1 ui-monospace, "SF Mono", Menlo, monospace; text-transform: uppercase; }
+#codeForm label { display: block; }
+#codeMsg { margin: 0 0 10px; }
+#codeMsg:empty { display: none; }
+
 .status { margin-top: 10px; text-align: center; min-height: 1.5em; }
 .status.win { color: #1d8a3a; font-weight: 600; }
 .status.lose { color: var(--bad); font-weight: 600; }
@@ -153,6 +170,8 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
 
 @media (max-width: 760px) {
   .panel { padding: 10px 6px; }
+  .play { padding: 0 0 0 15px; }
+  .row-names { width: 15px; font-size: 12px; place-items: center start; }
   .pad { gap: 3px; }
   .tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .key { height: 52px; font-size: 23px; border-width: 2px; }
