@@ -3,7 +3,7 @@
   'use strict';
 
   // Verzia aplikácie: pri vydaní zvýš spolu s ?v= v index.html a VERSION v sw.js.
-  const APP_VERSION = 'v32', APP_DATE = '2026-12-25';
+  const APP_VERSION = 'v35', APP_DATE = '2026-12-26';
 
   const E = SudokuEngineFactory();
   const $ = (id) => document.getElementById(id);
@@ -34,6 +34,8 @@
       cand: 'Kandidáti', candTitle: 'Zobraziť všetkých možných kandidátov, druhý raz ich skryť; vaše preškrtnutia ostanú (K)',
       undo: 'Späť', undoTitle: 'Vrátiť posledný ťah (Z)', redo: 'Znova', redoTitle: 'Zopakovať vrátený ťah (Y)',
       erase: 'Zmazať', eraseTitle: 'Zmazať políčko (Backspace)',
+      mark: 'Značka', markTitle: 'Žltá značka na políčko (M)', marked: 'so značkou', markCount: 'na ploche',
+      stMark: 'Značka: klik políčko označí, druhý klik značku zruší.',
       cellsLeft: 'Zostáva doplniť', time: 'Čas', boardLabel: 'Hracia plocha', emptyCell: 'prázdne',
       code: 'Kód', codeTitle: 'Kód tohto zadania; kto ho zadá, dostane to isté sudoku', codeMine: 'Kód tohto zadania', copy: 'Kopírovať', copied: 'Skopírované',
       copyManual: 'Kód je označený, skopírujte ho.', codeOther: 'Zadať kód od niekoho iného', open: 'Otvoriť',
@@ -49,7 +51,7 @@
       sureTitle: (n, m) => `Zostáva doplniť: ${m}, z toho sa dá hneď určiť: ${n}`, optTimer: 'Zobraziť čas',
       statsTitle: 'Náročnosť zadania',
       stStart: 'Vyberte políčko a doplňte číslo.',
-      stFast: 'Zvoľte číslo na číselníku a klikajte na políčka.', stWipe: 'Mazanie: klikajte na políčka, ktoré chcete vyprázdniť.',
+      stFast: 'Zvoľte číslo a klikajte na políčka, alebo ho potiahnite.', stWipe: 'Mazanie: klikajte na políčka, ktoré chcete vyprázdniť.',
       stNote: 'Poznámky: čísla sa zapisujú ako kandidáti.', stCut: 'Poznámky: klik kandidáta preškrtne, druhý ho vráti.', crossed: 'preškrtnutí',
       stGuess: 'Správne, ale v tejto chvíli sa to ešte nedalo odvodiť. Bol to tip.', tip: 'tip',
       stBadGuess: 'Nesprávne, ale v tejto chvíli sa to ešte nedalo vedieť. Bol to tip.',
@@ -112,6 +114,8 @@
         <h2>Ovládanie</h2><ul>
         <li><b>Rýchle ovládanie</b> – zvoľte číslo na číselníku a klikajte na políčka. Do prázdneho sa číslo zapíše, vyplnené sa klikom vyprázdni. So zvoleným <b>Zmazať</b> sa políčka len vyprázdňujú.</li>
         <li>Klik na číslo na ploche zvolí toto číslo. Druhý klik na zvolené číslo na číselníku voľbu zruší a kliky na prázdne políčka potom nič nezapisujú, iba ich označia.</li>
+        <li><b>Ťahanie</b> – číslo, <b>Značku</b> aj <b>Zmazať</b> môžete na políčko potiahnuť. Potiahnuté číslo prepíše aj číslo, ktoré ste tam doplnili. Na dotykovej obrazovke platí políčko pod neseným číslom, nie pod prstom.</li>
+        <li><b>Značka</b> (žltý kláves, <b>M</b>) – priehľadná žltá vrstva nad políčkom. Nahradí aj číslo, ktoré ste doplnili; zadané čísla sa označiť nedajú. Zruší ju <b>Zmazať</b> alebo zapísanie čísla. Malé číslo na žltom klávese je počet značiek na ploche.</li>
         <li>V nastaveniach sa dá rýchle ovládanie vypnúť: najprv sa označí políčko a potom sa zvolí číslo.</li>
         <li><b>Šípky</b> – výber políčka, <b>1–9</b> – číslo, <b>Backspace</b> – zmazať. Funguje aj slovenská klávesnica bez Shiftu.</li>
         <li><b>Shift + číslo</b> alebo režim <b>Poznámky</b> (<b>P</b>) – pri zapnutých kandidátoch zvolené číslo v políčku preškrtne, druhý raz ho vráti. Bez nich si takto píšete vlastné čísla ceruzkou.</li>
@@ -150,6 +154,8 @@
       cand: 'Candidates', candTitle: 'Show all possible candidates, press again to hide them; what you crossed out is kept (K)',
       undo: 'Undo', undoTitle: 'Take back the last move (Z)', redo: 'Redo', redoTitle: 'Repeat the undone move (Y)',
       erase: 'Erase', eraseTitle: 'Clear the cell (Backspace)',
+      mark: 'Mark', markTitle: 'Yellow mark on a cell (M)', marked: 'marked', markCount: 'on the board',
+      stMark: 'Mark: a click marks a cell, another removes the mark.',
       cellsLeft: 'Cells left', time: 'Time', boardLabel: 'Game board', emptyCell: 'empty',
       code: 'Code', codeTitle: 'The code of this puzzle; anyone who enters it gets the same sudoku', codeMine: 'Code of this puzzle', copy: 'Copy', copied: 'Copied',
       copyManual: 'The code is selected, copy it.', codeOther: 'Enter a code from someone else', open: 'Open',
@@ -165,7 +171,7 @@
       sureTitle: (n, m) => `Left to place: ${m}, can be deduced right now: ${n}`, optTimer: 'Show time',
       statsTitle: 'Puzzle difficulty',
       stStart: 'Select a cell and enter a number.',
-      stFast: 'Choose a number on the keypad and click cells.', stWipe: 'Erasing: click the cells you want to clear.',
+      stFast: 'Choose a number and click cells, or drag it.', stWipe: 'Erasing: click the cells you want to clear.',
       stNote: 'Notes: numbers are written as candidates.', stCut: 'Notes: a click crosses a candidate out, another brings it back.', crossed: 'crossed out',
       stGuess: 'Correct, but it could not be deduced at this point yet. It was a guess.', tip: 'guess',
       stBadGuess: 'Wrong, but there was no way to know that yet. It was a guess.',
@@ -227,6 +233,8 @@
         <h2>Controls</h2><ul>
         <li><b>Fast input</b> – choose a number on the keypad and click cells. An empty cell gets the number, a filled one is cleared. With <b>Erase</b> chosen, cells are only cleared.</li>
         <li>Clicking a number on the board chooses that number. Click the chosen number on the keypad again to release it; clicks on empty cells then write nothing and only select them.</li>
+        <li><b>Dragging</b> – you can drag a number, the <b>Mark</b> or <b>Erase</b> onto a cell. A dragged number also replaces a number you placed there. On a touch screen, the cell under the dragged number counts, not the one under your finger.</li>
+        <li><b>Mark</b> (the yellow key, <b>M</b>) – a transparent yellow layer over a cell. It also replaces a number you placed; given numbers cannot be marked. <b>Erase</b> or writing a number removes it. The small number on the yellow key is how many marks are on the board.</li>
         <li>Fast input can be turned off in Settings: you then select a cell first and choose a number after.</li>
         <li><b>Arrow keys</b> – select a cell, <b>1–9</b> – number, <b>Backspace</b> – erase.</li>
         <li><b>Shift + number</b> or <b>Notes</b> mode (<b>P</b>) – with candidates on, crosses out the chosen number in a cell, a second time brings it back. Without them you write your own pencil marks.</li>
@@ -292,12 +300,13 @@
     G: null,                  // zadanie z generátora
     val: [], notes: [],
     cut: [],                  // kandidáti, ktorých hráč (alebo krok nápovedy) preškrtol; samostatná vrstva, prežije vypnutie kandidátov
+    mark: [],                 // 1 = žltá značka, priehľadná vrstva nad políčkom bez čísla
     guess: [],                // 1 = tip: pri doplnení sa číslo ešte nedalo odvodiť (správne) ani vylúčiť (nesprávne)
     known: null,              // kandidáti, ktorých sa dalo doteraz logicky vyškrtnúť
     cand: false,              // zapnuté tlačidlo Kandidáti
     sel: -1, mode: 'num',     // num | note
     digit: 0,                 // číslo zvolené na číselníku (vyznačené na ploche)
-    wipe: false,              // rýchle ovládanie: zvolené „Zmazať“
+    brush: '',                // rýchle ovládanie: zvolené „Zmazať“ (wipe) alebo „Značka“ (mark)
     undo: [], redo: [], elapsed: 0, hints: 0, moved: false,
     hint: null, hintPos: '', status: null, cells: [], gen: 0,
   };
@@ -311,7 +320,7 @@
   function save() {
     if (!S.G || S.phase === 'generating') return;
     store.set(slot(), {
-      G: S.G, phase: S.phase, val: S.val, notes: S.notes, cut: S.cut, layer: 1, cand: S.cand, guess: S.guess, known: S.known,
+      G: S.G, phase: S.phase, val: S.val, notes: S.notes, cut: S.cut, layer: 1, mark: S.mark, cand: S.cand, guess: S.guess, known: S.known,
       elapsed: S.elapsed, hints: S.hints, moved: S.moved,
     });
   }
@@ -377,10 +386,11 @@
     $('overlay').hidden = true;
     const zero = () => new Array(G.puzzle.length).fill(0);
     Object.assign(S, {
-      G, sel: -1, digit: 0, wipe: false, undo: [], redo: [], hint: null, phase: 'playing',
-      val: G.puzzle.slice(), notes: zero(), cut: zero(), guess: zero(), known: null, cand: false, elapsed: 0, hints: 0, moved: false,
+      G, sel: -1, digit: 0, brush: '', undo: [], redo: [], hint: null, phase: 'playing',
+      val: G.puzzle.slice(), notes: zero(), cut: zero(), mark: zero(), guess: zero(), known: null, cand: false, elapsed: 0, hints: 0, moved: false,
     });
     if (saved) for (const k of ['phase', 'val', 'notes', 'elapsed', 'hints', 'moved']) S[k] = saved[k];
+    if (saved && saved.mark) S.mark = saved.mark.map((x, i) => S.val[i] ? 0 : x);   // vo v33 mohla byť aj na čísle
     if (saved && saved.guess) { S.guess = saved.guess; S.known = saved.known; }
     // hry uložené pred v6 stav tlačidla nemajú: zapnuté, ak sú kandidáti všade
     if (saved) S.cand = saved.cand !== undefined ? saved.cand : S.val.every((v, i) => v || S.notes[i]);
@@ -457,6 +467,8 @@
   }
 
   // ================================================================ vykreslenie
+  const MARK_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l-4 4v3l-2 3h6l1-1 4-4 M9 11l5 5 7-8-5-5z"/></svg>';
+
   function build() {
     const g = geo(), b = $('board');
     document.documentElement.style.setProperty('--n', g.N);
@@ -479,6 +491,11 @@
       k.dataset.d = d;
       pad.appendChild(k);
     }
+    const m = document.createElement('button');
+    m.id = 'markBtn';
+    m.className = 'key mark';
+    m.innerHTML = MARK_ICO + '<small></small>';
+    pad.appendChild(m);
   }
 
   // Telefón na výšku a na šírku; rovnaké podmienky má style.css.
@@ -602,9 +619,10 @@
         }
         el.innerHTML = html + '</div>';
       } else el.innerHTML = '';
+      if (S.mark[i]) el.insertAdjacentHTML('afterbegin', '<i class="mk"></i>');   // pod číslicami, aby zostali čitateľné
       if (pill[i]) el.insertAdjacentHTML('beforeend', pillHtml(pill[i]));
       el.setAttribute('aria-selected', i === S.sel);
-      el.setAttribute('aria-label', `${t.row} ${rowName(r, g.N)}, ${t.col} ${c + 1}: ${v ? v + (tip ? ' (' + t.tip + ')' : '') : (m | x ? t.cand + ' ' + E.digits(m).join(' ') + (x ? ', ' + t.crossed + ' ' + E.digits(x).join(' ') : '') : t.emptyCell)}`);
+      el.setAttribute('aria-label', `${t.row} ${rowName(r, g.N)}, ${t.col} ${c + 1}: ${v ? v + (tip ? ' (' + t.tip + ')' : '') : (m | x ? t.cand + ' ' + E.digits(m).join(' ') + (x ? ', ' + t.crossed + ' ' + E.digits(x).join(' ') : '') : t.emptyCell)}${S.mark[i] ? ', ' + t.marked : ''}`);
     });
   }
 
@@ -629,7 +647,7 @@
     if (!S.G) return;
     const N = S.G.N, t = L(), sure = OPTS.Counts && OPTS.Sure && S.phase === 'playing' ? sureCounts() : null;
     $('pad').className = 'pad' + (S.mode === 'note' ? ' note' : '');
-    for (const k of $('pad').children) {
+    for (const k of $('pad').querySelectorAll('[data-d]')) {
       const d = +k.dataset.d, left = Math.max(0, N - S.val.filter((v) => v === d).length);
       const now = sure && left ? Math.min(sure[d], left) : -1;
       k.innerHTML = d + (OPTS.Counts ? `<small>${now >= 0 ? now + '/' : ''}${left}</small>` : '');
@@ -641,7 +659,13 @@
     }
     $('noteBtn').setAttribute('aria-pressed', S.mode === 'note');
     $('candBtn').setAttribute('aria-pressed', candOn());
-    $('eraseBtn').setAttribute('aria-pressed', S.wipe);
+    $('eraseBtn').setAttribute('aria-pressed', S.brush === 'wipe');
+    const m = $('markBtn'), marks = S.mark.filter(Boolean).length;   // počet značiek na ploche
+    m.querySelector('small').textContent = marks;
+    m.title = t.markTitle + ' · ' + t.markCount + ': ' + marks;
+    m.setAttribute('aria-label', `${t.mark}, ${t.markCount}: ${marks}`);
+    m.setAttribute('aria-pressed', S.brush === 'mark');
+    m.classList.toggle('on', S.brush === 'mark');
     $('undoBtn').disabled = !S.undo.length;
     $('redoBtn').disabled = !S.redo.length;
   }
@@ -729,7 +753,7 @@
   }
 
   // ================================================================ ťahy
-  const snap = () => ({ val: S.val.slice(), notes: S.notes.slice(), cut: S.cut.slice(), guess: S.guess.slice(), known: S.known, cand: S.cand, phase: S.phase });
+  const snap = () => ({ val: S.val.slice(), notes: S.notes.slice(), cut: S.cut.slice(), mark: S.mark.slice(), guess: S.guess.slice(), known: S.known, cand: S.cand, phase: S.phase });
 
   // Tipy sa zaznamenávajú aj pri vypnutej voľbe, aby po jej zapnutí bolo vidieť aj tie skoršie.
   const tipCount = () => OPTS.Guess ? S.guess.filter((x, i) => x && S.val[i]).length : 0;
@@ -742,7 +766,7 @@
     const before = snap();
     verdict = '';
     fn();
-    if (['val', 'notes', 'cut'].every((k) => S[k].every((x, i) => x === before[k][i])) && S.cand === before.cand) { select(S.sel); return; }
+    if (['val', 'notes', 'cut', 'mark'].every((k) => S[k].every((x, i) => x === before[k][i])) && S.cand === before.cand) { select(S.sel); return; }
     S.undo.push(before);
     S.redo = [];
     S.moved = true;
@@ -761,11 +785,11 @@
     if (S.phase === 'won') celebrate();
     save();
   }
-  const modeStatus = () => ({ key: S.wipe ? 'stWipe' : S.mode === 'note' ? (S.cand ? 'stCut' : 'stNote') : OPTS.Fast ? 'stFast' : 'stStart' });
+  const modeStatus = () => ({ key: S.brush === 'wipe' ? 'stWipe' : S.brush === 'mark' ? 'stMark' : S.mode === 'note' ? (S.cand ? 'stCut' : 'stNote') : OPTS.Fast ? 'stFast' : 'stStart' });
 
   function win() {
     S.phase = 'won';
-    S.sel = -1; S.digit = 0; S.wipe = false;
+    S.sel = -1; S.digit = 0; S.brush = '';
     S.undo = []; S.redo = [];
     S.status = { key: 'stWon', cls: 'win', p: { t: S.elapsed, hints: S.hints, tips: tipCount() } };
   }
@@ -815,6 +839,7 @@
     if (S.val[i] && S.val[i] === S.G.solution[i]) S.known = null;   // vyškrtnutia mohli stáť na tomto čísle
     S.val[i] = 0;
     S.guess[i] = 0;
+    S.mark[i] = 0;                   // zápis čísla značku prekryje
     if (d && S.cand) restoreCandidates(i, d);
   }
 
@@ -831,9 +856,16 @@
     } else move(() => { if (S.val[i] === d) clearValue(i); else put(i, d); });
   }
 
+  // Maže sa zhora: najprv značka, potom číslo alebo preškrtnutia.
   function erase(i = S.sel) {
     if (i < 0 || S.G.puzzle[i]) return;
-    move(() => { if (S.val[i]) clearValue(i); else if (S.cand) { S.cut[i] = 0; S.notes[i] = E.candidates(geo(), S.val)[i]; } else S.notes[i] = 0; });
+    move(() => { if (S.mark[i]) S.mark[i] = 0; else if (S.val[i]) clearValue(i); else if (S.cand) { S.cut[i] = 0; S.notes[i] = E.candidates(geo(), S.val)[i]; } else S.notes[i] = 0; });
+  }
+
+  // Značka nahradí číslo, ktoré hráč doplnil; zadané čísla sa označiť nedajú.
+  function setMark(i, x) {
+    if (S.G.puzzle[i]) return;
+    move(() => { if (S.val[i]) clearValue(i); S.mark[i] = x; });
   }
 
   // Kandidáti sú zapnutí, kým ich hráč nevypne.
@@ -867,7 +899,7 @@
       begin(G, null);
       return;
     }
-    move(() => { S.val = S.G.puzzle.slice(); S.notes = S.notes.map(() => 0); S.cut = S.cut.map(() => 0); S.guess = S.guess.map(() => 0); S.known = null; S.cand = false; });
+    move(() => { S.val = S.G.puzzle.slice(); S.notes = S.notes.map(() => 0); S.cut = S.cut.map(() => 0); S.mark = S.mark.map(() => 0); S.guess = S.guess.map(() => 0); S.known = null; S.cand = false; });
   }
 
   function solve() {
@@ -876,6 +908,7 @@
     S.redo = [];
     S.guess = S.guess.map((x, i) => S.val[i] === S.G.solution[i] ? x : 0);
     S.val = S.G.solution.slice();
+    S.mark = S.mark.map(() => 0);
     S.phase = 'solved';
     S.hints++;                       // ukázané riešenie sa vo výsledku ráta ako nápoveda
     S.status = { key: 'stSolved' };
@@ -886,7 +919,7 @@
   function showHint() {
     if (S.phase !== 'playing') return;
     if (S.hint) { closeHint(); return; }   // druhé stlačenie nápovedu skryje
-    const d = S.wipe ? 0 : active();
+    const d = S.brush ? 0 : active();
     S.hint = E.hint(S.G.N, S.val, S.G.solution, S.notes) || { kind: 'none' };
     if (d && S.hint.kind !== 'wrong') S.hint = { kind: 'boxes', d, boxes: sureBoxes(d) };   // so zvoleným číslom sa radí len s ním
     // znovu otvorená nápoveda v tej istej pozícii sa neráta dvakrát
@@ -895,7 +928,7 @@
       if (pos !== S.hintPos) S.hints++;
       S.hintPos = pos;
     }
-    S.digit = S.hint.d || 0; S.wipe = false;
+    S.digit = S.hint.d || 0; S.brush = '';
     if (S.hint.d) S.sel = -1;
     refreshMode();
     if (S.hint.kind === 'step' && S.hint.step.place) S.sel = S.hint.step.place.c;
@@ -936,7 +969,7 @@
   // ================================================================ vstup
   function select(i) {
     S.sel = i;
-    if (i >= 0 && S.val[i]) { S.digit = OPTS.Fast ? S.val[i] : 0; S.wipe = false; }   // vyznačí sa číslo z políčka
+    if (i >= 0 && S.val[i]) { S.digit = OPTS.Fast ? S.val[i] : 0; S.brush = ''; }   // vyznačí sa číslo z políčka
     S.hint = null;
     renderBoard(); renderPad(); renderHint();
   }
@@ -945,7 +978,8 @@
     if (!t || S.phase === 'generating') return;
     clickCell(+t.dataset.i);
   });
-  $('pad').addEventListener('click', (e) => { const k = e.target.closest('.key'); if (k) press(+k.dataset.d); });
+  $('pad').addEventListener('click', (e) => { const k = e.target.closest('.key'); if (k) pressKey(k); });
+  const pressKey = (k) => k.id === 'eraseBtn' ? pressErase() : k.id === 'markBtn' ? pressMark() : press(+k.dataset.d);
 
   function clickCell(i) {
     const v = S.val[i], own = S.phase === 'playing' && !S.G.puzzle[i];
@@ -958,15 +992,18 @@
       return;
     }
     if (OPTS.Fast && !S.hint) {
-      if (own && (S.wipe || S.digit)) {
+      if (S.phase === 'playing' && S.brush === 'mark' && !own) return;   // zadané číslo sa označiť nedá, voľba Značky zostáva
+      if (own && (S.brush || S.digit)) {
         select(-1);
-        if (S.wipe || (v && S.mode === 'num')) erase(i);
+        if (S.brush === 'mark') setMark(i, S.mark[i] ? 0 : 1);
+        else if (S.brush) erase(i);
+        else if (v && S.mode === 'num') move(() => clearValue(i));
         else enter(S.digit, false, i);
         return;
       }
       if (v) {                                   // klik na číslo na ploche ho zvolí
         S.digit = S.digit === v ? 0 : v;
-        S.wipe = false;
+        S.brush = '';
         refreshMode();
         select(-1);
         return;
@@ -980,7 +1017,7 @@
   function press(d) {
     if (!S.G || S.phase === 'generating' || d > S.G.N) return;
     const i = S.sel;
-    S.wipe = false;
+    S.brush = '';
     if (S.phase === 'playing' && i >= 0 && !S.val[i]) {
       S.digit = d;
       if (OPTS.Fast && S.mode === 'num') S.sel = -1;
@@ -994,16 +1031,95 @@
   // Zmazať: vyprázdni označené políčko; v rýchlom ovládaní sa inak zapne mazanie klikaním.
   function pressErase() {
     const i = S.sel;
-    if (!OPTS.Fast || (i >= 0 && !S.G.puzzle[i] && (S.val[i] || S.notes[i]))) { erase(); return; }
+    if (!OPTS.Fast || (i >= 0 && !S.G.puzzle[i] && (S.mark[i] || S.val[i] || S.notes[i]))) { erase(); return; }
     if (S.phase !== 'playing') return;
-    S.wipe = !S.wipe;
+    toggleBrush('wipe');
+  }
+  // Značka: označí vybrané políčko; v rýchlom ovládaní sa inak zapne značkovanie klikaním.
+  function pressMark() {
+    if (S.phase !== 'playing') return;
+    const i = S.sel;
+    if (i >= 0) setMark(i, S.mark[i] ? 0 : 1);
+    else if (OPTS.Fast) toggleBrush('mark');
+  }
+  function toggleBrush(b) {
+    S.brush = S.brush === b ? '' : b;
     S.digit = 0;
     refreshMode();
     select(-1);
   }
+
+  // ---------------------------------------------------------------- ťahanie z číselníka na plochu
+  // Zdroj je číslo, Značka alebo Zmazať. Voľba na číselníku sa ťahaním nemení.
+  let drag = null, swallow = false;
+  const DRAG_SRC = '#pad .key, #eraseBtn';
+
+  function canDrop(k, i) {
+    return !S.G.puzzle[i] && (!k.dataset.d || S.mode === 'num' || !S.val[i]);
+  }
+  function drop(k, i) {
+    const d = +k.dataset.d;
+    S.sel = -1;
+    if (k.id === 'markBtn') setMark(i, 1);
+    else if (k.id === 'eraseBtn') erase(i);
+    else if (S.mode === 'note' || S.val[i] !== d) enter(d, false, i);    // rovnaké číslo nechá tak
+    else select(-1);
+  }
+  function endDrag() {
+    if (!drag) return;
+    if (drag.ghost) drag.ghost.remove();
+    if (drag.over >= 0 && S.cells[drag.over]) S.cells[drag.over].classList.remove('drop');
+    document.body.classList.remove('dragging');
+    drag = null;
+  }
+  function moveDrag(e) {
+    const g = drag;
+    if (!g.ghost) {
+      if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 8) return;
+      g.ghost = document.createElement('div');
+      g.ghost.className = 'ghost' + (g.key.id === 'markBtn' ? ' mark' : '');
+      g.ghost.innerHTML = g.key.id === 'eraseBtn' ? g.key.querySelector('svg').outerHTML : g.key.id === 'markBtn' ? '' : g.key.dataset.d;
+      document.body.appendChild(g.ghost);
+      document.body.classList.add('dragging');
+    }
+    // Pod prstom by cieľ nebolo vidieť: prvok sa nesie nad ním a platí políčko pod prvkom. Pri dolnom okraji obrazovky odstup klesá na nulu.
+    const up = e.pointerType === 'touch' ? Math.max(0, Math.min(46, window.innerHeight - e.clientY)) : 0;
+    const x = e.clientX, y = e.clientY - up;
+    g.ghost.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    const el = document.elementFromPoint(x, y), cell = el && el.closest('.board .cell');
+    const over = cell && canDrop(g.key, +cell.dataset.i) ? +cell.dataset.i : -1;
+    if (over !== g.over) {
+      if (g.over >= 0) S.cells[g.over].classList.remove('drop');
+      if (over >= 0) S.cells[over].classList.add('drop');
+      g.over = over;
+    }
+  }
+  document.querySelector('.side').addEventListener('pointerdown', (e) => {
+    const key = e.target.closest(DRAG_SRC);
+    if (!key || drag || e.button || !e.isPrimary || S.phase !== 'playing' || dialogOpen()) return;
+    drag = { key, id: e.pointerId, x: e.clientX, y: e.clientY, ghost: null, over: -1 };
+    try { key.setPointerCapture(e.pointerId); } catch (err) { /* ukazovateľ už neexistuje */ }
+  });
+  window.addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id) moveDrag(e); });
+  window.addEventListener('pointerup', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.ghost) moveDrag(e);
+    const { key, ghost, over } = drag;
+    endDrag();
+    if (!ghost) return;                          // obyčajný klik vybaví udalosť click
+    swallow = true;
+    setTimeout(() => { swallow = false; }, 50);
+    const r = key.getBoundingClientRect();
+    if (over >= 0 && S.phase === 'playing') drop(key, over);
+    else if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) pressKey(key);   // prst sa len pošmykol
+  });
+  window.addEventListener('pointercancel', (e) => { if (drag && e.pointerId === drag.id) endDrag(); });
+  window.addEventListener('blur', endDrag);
+  // po pustení ťahaného prvku príde ešte click na klávese, ktorý by ju stlačil
+  window.addEventListener('click', (e) => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
   // Klávesnica navyše prepíše aj číslo, ktoré hráč doplnil.
   function typeDigit(d, note) {
-    if (S.phase === 'playing' && S.sel >= 0 && !S.G.puzzle[S.sel]) { if (!note) { S.digit = d; S.wipe = false; } enter(d, note); }
+    if (S.phase === 'playing' && S.sel >= 0 && !S.G.puzzle[S.sel]) { if (!note) { S.digit = d; S.brush = ''; } enter(d, note); }
     else if (!note) press(d);
   }
 
@@ -1030,9 +1146,9 @@
     }
     if (e.key === 'Enter') { if (S.hint && !e.target.closest('button')) { e.preventDefault(); applyHint(); } return; }
     const act = {
-      backspace: pressErase, delete: pressErase, p: () => setMode('note'), k: fillCandidates,
+      backspace: pressErase, delete: pressErase, p: () => setMode('note'), m: pressMark, k: fillCandidates,
       h: showHint, n: askNew, z: () => travel(S.undo, S.redo), y: () => travel(S.redo, S.undo),
-      escape: () => { if (S.hint) closeHint(); else { S.digit = 0; S.wipe = false; refreshMode(); select(-1); } },
+      escape: () => { if (drag) endDrag(); else if (S.hint) closeHint(); else { S.digit = 0; S.brush = ''; refreshMode(); select(-1); } },
     }[k];
     if (act) { e.preventDefault(); act(); }
   });
@@ -1074,7 +1190,7 @@
       OPTS[k] = e.target.checked;
       e.target.blur();
       store.set('options', { ...OPTS, ver: 2 });
-      if (k === 'Fast') { S.digit = 0; S.wipe = false; S.sel = -1; refreshMode(); }
+      if (k === 'Fast') { S.digit = 0; S.brush = ''; S.sel = -1; refreshMode(); }
       if (k === 'Guess') {                       // hláška o tipe a počet tipov po dohraní
         if (S.phase === 'won') S.status.p.tips = tipCount();
         else if (S.phase === 'playing') S.status = modeStatus();

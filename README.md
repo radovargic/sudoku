@@ -52,6 +52,13 @@ Kandidáti (`S.notes` pri zapnutom `S.cand`) sa vždy počítajú z plochy, pre�
 Vypnutie a zapnutie kandidátov vrstvu nemení; zruší ju až Reštart, alebo pre jedno políčko Zmazať.
 Pri vypnutých kandidátoch sú v `S.notes` vlastné čísla ceruzkou.
 
+## Značka a ťahanie
+
+Žltá značka je vrstva `S.mark` nad políčkom bez čísla: doplnené číslo nahradí, na zadané sa dať nedá.
+Zruší ju Zmazať alebo zápis čísla; kandidáti pod ňou ostanú.
+Čísla, Značka a Zmazať sa dajú z číselníka potiahnuť na políčko (udalosti `pointer*` v `app.js`).
+Pri dotyku sa prvok nesie nad prstom a platí políčko pod ním.
+
 ## Kód zadania
 
 Kód ako `40KA-AB93` obsahuje obtiažnosť, číslo pre generátor a kontrolný znak (`codeOf`, `parseCode`).
