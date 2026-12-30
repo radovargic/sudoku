@@ -17,6 +17,12 @@ Aktualizácia sa stiahne na pozadí a prejaví sa pri ďalšom spustení; verzia
 Na telefóne sa celá hra zmestí na jednu obrazovku (na výšku aj na šírku) a nápoveda sa otvorí ako karta cez číselník.
 Podmienky pre telefón sú na dvoch miestach: `PHONE` a `LAND` v `app.js` a dve `@media` na konci `style.css`.
 
+## Aplikácia pre macOS
+
+Natívne okno (Swift + WKWebView) s tou istou aplikáciou, bez internetu, pre macOS 12 a novší (Apple Silicon aj Intel).
+Hotové DMG je v [Releases](../../releases/latest); postup pri prvom spustení je v ňom v `PRECITAJ_MA.txt`.
+Zostavenie: `macos/build_dmg.sh` (nastavenia v `macos/app.conf`, potrebuje Xcode Command Line Tools).
+
 ## Súbory
 
 - `solver.js` – riešič, generátor, nápoveda a kód Workera (jedna funkcia `SudokuEngineFactory`).
