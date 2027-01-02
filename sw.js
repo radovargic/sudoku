@@ -2,13 +2,13 @@
 // Každá verzia má vlastnú nemennú cache. Nová sa stiahne celá na pozadí a použije sa pri ďalšom spustení.
 // Predošlá cache zostáva: stránka otvorená počas aktualizácie si z nej dočíta svoje pôvodné súbory.
 // Pri vydaní zvýš VERSION spolu s ?v= v index.html a APP_VERSION v app.js.
-const VERSION = 'sdk-v35';
+const VERSION = 'sdk-v36';
 const ASSETS = [
   './',
   'index.html',
-  'style.css?v=35',
-  'solver.js?v=35',
-  'app.js?v=35',
+  'style.css?v=36',
+  'solver.js?v=36',
+  'app.js?v=36',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',

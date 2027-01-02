@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
 <main class="app">
@@ -53,6 +53,7 @@
     <button id="moreBtn" class="btn phone-only" data-i18n-aria="more" aria-expanded="false" aria-controls="more">⋯</button>
     <div id="more" class="more">
     <button id="codeBtn" class="btn" data-i18n="code" data-i18n-title="codeTitle"></button>
+    <button id="histBtn" class="btn" data-i18n="hist" data-i18n-title="histTitle"></button>
     <button id="restartBtn" class="btn" data-i18n="restart" data-i18n-title="restartTitle"></button>
     <button id="solveBtn" class="btn" data-i18n="solve" data-i18n-title="solveTitle"></button>
     <button id="optsBtn" class="btn phone-only" data-i18n="optTitle"></button>
@@ -90,6 +91,18 @@
               </form>
               <div id="codeMsg" class="ov-text" role="status"></div>
               <button id="codeClose" class="btn" type="button" data-i18n="close"></button>
+            </div>
+          </div>
+          <div id="winBox" class="overlay" role="dialog" aria-modal="true" aria-labelledby="winTime" aria-describedby="winHead winSub" hidden>
+            <div class="ov-box win-box">
+              <div id="winTime" class="ov-title"></div>
+              <div id="winHead" class="win-head"></div>
+              <div id="winSub" class="ov-text"></div>
+              <div class="ov-btns">
+                <button id="winNew" class="btn primary" data-i18n="newGame"></button>
+                <button id="winHist" class="btn" data-i18n="hist"></button>
+                <button id="winClose" class="btn" data-i18n="close"></button>
+              </div>
             </div>
           </div>
           <div id="confirm" class="overlay" role="dialog" aria-modal="true" aria-labelledby="confirmText" hidden>
@@ -140,9 +153,23 @@
   </section>
 
   <section id="help" class="help" data-i18n-html="help"></section>
+
+  <div id="histBox" class="hist" role="dialog" aria-modal="true" aria-labelledby="histHead" hidden>
+    <div class="hist-box">
+      <div id="histHead" class="ov-title" data-i18n="histHead"></div>
+      <div id="histBody" class="hist-body">
+        <div><table id="histTable" class="hist-table"></table>
+        <p class="hist-rule" data-i18n="histRule"></p></div>
+        <div><div id="histSort" class="hist-sort"><button type="button" class="btn" data-sort="top" data-i18n="histTop"></button><button type="button" class="btn" data-sort="all" data-i18n="histAll"></button></div>
+        <ul id="histList" class="hist-list"></ul></div>
+      </div>
+      <div id="histAsk" class="hist-foot" hidden><span data-i18n="histSure"></span><button id="histYes" class="btn danger" data-i18n="histYes"></button><button id="histNo" class="btn" data-i18n="histNo"></button></div>
+      <div id="histBtns" class="hist-foot"><button id="histClose" class="btn primary" data-i18n="close"></button><button id="histClear" class="btn" data-i18n="histClear"></button></div>
+    </div>
+  </div>
 </main>
-<script src="solver.js?v=35"></script>
-<script src="app.js?v=35"></script>
+<script src="solver.js?v=36"></script>
+<script src="app.js?v=36"></script>
 <script>
 // Keby sa pri aktualizácii zmiešala stará stránka s novým kódom a hra sa nespustila, raz sa načíta znova.
 try {

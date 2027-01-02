@@ -3,7 +3,7 @@
   'use strict';
 
   // Verzia aplikácie: pri vydaní zvýš spolu s ?v= v index.html a VERSION v sw.js.
-  const APP_VERSION = 'v35', APP_DATE = '2026-12-26';
+  const APP_VERSION = 'v36', APP_DATE = '2027-01-02';
 
   const E = SudokuEngineFactory();
   const $ = (id) => document.getElementById(id);
@@ -125,6 +125,7 @@
         <li><b>2/3</b> v rohu čísla na číselníku: zostáva doplniť tri a dve z nich sa dajú s istotou určiť už teraz, bez zapisovania iných čísel.</li>
         <li><b>Rozpoznávanie tipov</b> sa zapína v nastaveniach. <b>Fialové číslo s otáznikom</b> je potom tip: je správne, ale keď ste ho doplnili, technikami tejto obtiažnosti sa ešte odvodiť nedalo. <b>Červené s otáznikom</b> je nesprávny tip: nedalo sa ešte vedieť, že tam nepatrí. <b>Červené s bodkou</b> je chyba, ktorej sa už dalo vyhnúť.</li>
         <li><b>Kód</b> pod názvom obtiažnosti (napr. 40KA-AB93) označuje zadanie. Kto ho zadá cez tlačidlo <b>Kód</b>, dostane presne to isté sudoku.</li>
+        <li><b>História</b> – dohraté hry na tomto zariadení, rebríček časov s dátumom, najlepší a priemerný čas v každej obtiažnosti. Poradie sa počíta len z hier bez nápovedy a z prvého hrania zadania. Chyby a Späť čas nevyradia, chyby sa len zapíšu k hre. História sa nikam neposiela.</li>
         <li>Každá obtiažnosť si pamätá svoju rozohranú hru.</li></ul>
         <h2>Obtiažnosti</h2><ul>
         <li><b>Ľahké, Stredné</b> – stačí hľadať jediné miesto pre číslo alebo jediné možné číslo pre políčko. Líšia sa počtom zadaných čísel: približne 40 a približne 30.</li>
@@ -135,6 +136,20 @@
         <span class="install-sub">Starší iOS: ikona Zdieľať ${SHARE_ICO} v dolnej lište → Pridať na plochu.</span>`,
       installOther: `<b>Nainštalujte si hru ako aplikáciu:</b> ťuknite na Zdieľať ${SHARE_ICO} v adresnom riadku → <b>Pridať na plochu</b>.`,
       installAndroid: '<b>Nainštalujte si hru ako aplikáciu.</b> Potom funguje aj bez internetu.', install: 'Inštalovať',
+      hist: 'História', histTitle: 'Dohraté hry a najlepšie časy na tomto zariadení', histHead: 'História na tomto zariadení',
+      histRule: 'Do rebríčka, najlepšieho času a priemeru sa rátajú hry bez nápovedy, hrané prvý raz.',
+      histDiff: 'Obtiažnosť', histGames: 'Vyriešené', histBest: 'Najlepší', histAvg: 'Priemer', histTop: 'Rebríček', histAll: 'Všetky hry',
+      histNoTop: 'V rebríčku tejto obtiažnosti zatiaľ nie je žiadny čas.',
+      histEmpty: 'V tejto obtiažnosti zatiaľ nie je žiadna dohratá hra.', histOld: 'staršia hra',
+      histClear: 'Vymazať históriu', histSure: 'Vymazať celú históriu vo všetkých obtiažnostiach? Nedá sa to vrátiť.', histYes: 'Vymazať', histNo: 'Nechať',
+      histClean: 'bez nápovedy', histHints: (n) => `nápovedy: ${n}`, histErrs: (n) => `chyby: ${n}`, histReplay: 'opakované zadanie', histShown: 'riešenie ukázané',
+      wonIn: (x) => `Vyriešené za ${x}`,
+      resFirst: 'Prvý čas v tejto obtiažnosti', resFirstSub: 'Ďalšie hry sa budú porovnávať s ním.',
+      resBest: 'Nový najlepší čas! 🏆', resBestSub: (p) => `Doterajší najlepší: ${p.old}, zlepšenie o ${p.by}.`,
+      resTie: 'Vyrovnaný najlepší čas! 🏆', resRank: (p) => `${p.rank}. najlepší čas z ${p.n}`,
+      resSub: (p) => `Najlepší: ${p.best} (chýbalo ${p.by}). Priemer: ${p.avg}.`, resAvg: (p) => `Priemer: ${p.avg}.`,
+      resHints: (n) => `Nápovedy: ${n}, preto sa čas neráta do poradia.`, resReplay: 'Toto zadanie ste tu už mali, preto sa čas neráta do poradia.',
+      resBestIs: (p) => `Najlepší čas: ${p.best}. Priemer: ${p.avg}.`,
       verApp: 'aplikácia', verWeb: 'web', num: (x) => x.toFixed(1).replace('.', ','), row: 'riadok', col: 'stĺpec',
     },
 
@@ -244,6 +259,7 @@
         <li><b>2/3</b> in the corner of a keypad number: three are left to place and two of them can be deduced right now, without writing any other number first.</li>
         <li><b>Guess detection</b> can be turned on in Settings. A <b>purple number with a question mark</b> is then a guess: it is correct, but when you placed it, the techniques of this difficulty could not prove it yet. <b>Red with a question mark</b> is a wrong guess: there was no way to know yet that it does not belong there. <b>Red with a dot</b> is a mistake you could already have avoided.</li>
         <li>The <b>code</b> under the difficulty name (e.g. 40KA-AB93) identifies the puzzle. Anyone who enters it with the <b>Code</b> button gets exactly the same sudoku.</li>
+        <li><b>History</b> – finished games on this device, with a dated leaderboard, the best and the average time at each difficulty. Only games without hints and the first play of a puzzle are ranked. Mistakes and Undo do not disqualify a time; mistakes are just noted with the game. The history is not sent anywhere.</li>
         <li>Each difficulty remembers its own unfinished game.</li></ul>
         <h2>Difficulties</h2><ul>
         <li><b>Easy, Medium</b> – finding the only place for a number or the only number for a cell is enough. They differ in the count of given numbers: about 40 and about 30.</li>
@@ -254,6 +270,20 @@
         <span class="install-sub">Older iOS: the Share icon ${SHARE_ICO} in the bottom bar → Add to Home Screen.</span>`,
       installOther: `<b>Install as an app:</b> tap Share ${SHARE_ICO} in the address bar → <b>Add to Home Screen</b>.`,
       installAndroid: '<b>Install the game as an app.</b> It then works without internet too.', install: 'Install',
+      hist: 'History', histTitle: 'Finished games and best times on this device', histHead: 'History on this device',
+      histRule: 'The leaderboard, best and average times count games without hints, played for the first time.',
+      histDiff: 'Difficulty', histGames: 'Solved', histBest: 'Best', histAvg: 'Average', histTop: 'Leaderboard', histAll: 'All games',
+      histNoTop: 'No times on the leaderboard at this difficulty yet.',
+      histEmpty: 'No finished games at this difficulty yet.', histOld: 'earlier game',
+      histClear: 'Clear history', histSure: 'Clear the whole history for all difficulties? This cannot be undone.', histYes: 'Clear', histNo: 'Keep',
+      histClean: 'no hints', histHints: (n) => `hints: ${n}`, histErrs: (n) => `mistakes: ${n}`, histReplay: 'repeated puzzle', histShown: 'solution shown',
+      wonIn: (x) => `Solved in ${x}`,
+      resFirst: 'First time at this difficulty', resFirstSub: 'Your next games will be compared with it.',
+      resBest: 'New best time! 🏆', resBestSub: (p) => `Previous best: ${p.old}, faster by ${p.by}.`,
+      resTie: 'Best time equalled! 🏆', resRank: (p) => `Time no. ${p.rank} of ${p.n}`,
+      resSub: (p) => `Best: ${p.best} (${p.by} faster). Average: ${p.avg}.`, resAvg: (p) => `Average: ${p.avg}.`,
+      resHints: (n) => `Hints: ${n}, so this time is not ranked.`, resReplay: 'You have had this puzzle here before, so this time is not ranked.',
+      resBestIs: (p) => `Best time: ${p.best}. Average: ${p.avg}.`,
       verApp: 'app', verWeb: 'web', num: (x) => x.toFixed(1), row: 'row', col: 'column',
     },
   };
@@ -308,6 +338,8 @@
     digit: 0,                 // číslo zvolené na číselníku (vyznačené na ploche)
     brush: '',                // rýchle ovládanie: zvolené „Zmazať“ (wipe) alebo „Značka“ (mark)
     undo: [], redo: [], elapsed: 0, hints: 0, moved: false,
+    errs: 0,                  // nesprávne doplnené čísla; null = hra z verzie, ktorá ich nerátala
+    run: '', replay: false,   // označenie hry v histórii; replay = zadanie, ktoré tu už raz bolo dohraté
     hint: null, hintPos: '', status: null, cells: [], gen: 0,
   };
   const geo = () => E.geom(S.G.N);
@@ -321,7 +353,7 @@
     if (!S.G || S.phase === 'generating') return;
     store.set(slot(), {
       G: S.G, phase: S.phase, val: S.val, notes: S.notes, cut: S.cut, layer: 1, mark: S.mark, cand: S.cand, guess: S.guess, known: S.known,
-      elapsed: S.elapsed, hints: S.hints, moved: S.moved,
+      elapsed: S.elapsed, hints: S.hints, moved: S.moved, errs: S.errs, run: S.run, replay: S.replay,
     });
   }
 
@@ -330,6 +362,107 @@
     if (!s || !s.G) return false;
     begin(s.G, s);
     return true;
+  }
+
+  // ================================================================ história na tomto zariadení
+  // Záznam: run, d = obtiažnosť, s + g = zadanie (seed, GEN), t = sekundy, h = nápovedy, e = chyby, r = opakované zadanie, x = ukázané riešenie, at = kedy.
+  const HIST_MAX = 2000;
+  const newRun = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const pastGames = () => { const h = store.get('history'); return Array.isArray(h) ? h : []; };
+  const counted = (e) => !e.x && !e.h && !e.r;       // len tieto hry tvoria poradie, najlepší čas a priemer
+  const byTime = (a, b) => a.t - b.t || a.at - b.at;
+  const ranked = (h, d) => h.filter((e) => e.d === d && counted(e)).sort(byTime);
+  const average = (l) => Math.round(l.reduce((a, e) => a + e.t, 0) / l.length);
+  const fmtS = (sec) => fmt(sec * 1000);
+
+  function record(shown) {
+    const h = pastGames().filter((e) => e.run !== S.run);   // po ukázanom riešení a Späť sa dá hra ešte dohrať
+    h.push({ run: S.run, d: S.diff, s: S.G.seed, g: S.G.gen || 0, t: Math.floor(S.elapsed / 1000), h: S.hints, e: S.errs, r: S.replay ? 1 : 0, x: shown ? 1 : 0, at: Date.now() });
+    while (h.length > HIST_MAX) {                          // najstaršie preč, najlepšie časy zostanú
+      const best = new Set(Object.keys(E.DIFF).map((d) => ranked(h, d)[0]));
+      h.splice(h.findIndex((e) => !best.has(e)), 1);
+    }
+    store.set('history', h);
+  }
+  // Prvé spustenie s históriou: prevezme hry, ktoré sú v uložených pozíciách už dohraté.
+  function importOld() {
+    if (store.get('history')) return;
+    const h = [];
+    for (const d of Object.keys(E.DIFF)) {
+      const o = store.get('game-' + d);
+      if (!o || !o.G || (o.phase !== 'won' && o.phase !== 'solved')) continue;
+      o.run = newRun();
+      store.set('game-' + d, o);
+      h.push({ run: o.run, d, s: o.G.seed, g: o.G.gen || 0, t: Math.floor((o.elapsed || 0) / 1000), h: o.hints || 0, e: null, r: 0, x: o.phase === 'solved' ? 1 : 0, at: 0 });
+    }
+    store.set('history', h);
+  }
+
+  // Ako hra dopadla oproti ostatným v tej istej obtiažnosti: [nadpis, podrobnosti]
+  function resultText(e) {
+    const t = L(), list = ranked(pastGames(), e.d), rest = list.filter((x) => x.run !== e.run);
+    const best = rest[0], avg = list.length ? fmtS(average(list)) : '';
+    if (!counted(e)) return [e.r ? t.resReplay : t.resHints(e.h), best ? t.resBestIs({ best: fmtS(best.t), avg }) : ''];
+    if (!best) return [t.resFirst, t.resFirstSub];
+    if (e.t < best.t) return [t.resBest, t.resBestSub({ old: fmtS(best.t), by: fmtS(best.t - e.t) })];
+    if (e.t === best.t) return [t.resTie, t.resAvg({ avg })];
+    return [t.resRank({ rank: 1 + rest.filter((x) => x.t < e.t).length, n: list.length }), t.resSub({ best: fmtS(best.t), by: fmtS(e.t - best.t), avg })];
+  }
+  function renderWin() {
+    const e = pastGames().find((x) => x.run === S.run);
+    if (!e) return false;
+    const [head, sub] = resultText(e);
+    $('winTime').textContent = L().wonIn(fmtS(e.t));
+    $('winHead').textContent = head;
+    $('winHead').className = 'win-head' + (counted(e) ? '' : ' plain');
+    $('winSub').textContent = sub;
+    return true;
+  }
+  let winTimer = 0;
+  function showWin() {                                     // až po animácii výhry
+    const run = S.run;
+    clearTimeout(winTimer);
+    winTimer = setTimeout(() => {
+      if (S.phase !== 'won' || S.run !== run || dialogOpen() || !renderWin()) return;
+      $('winBox').hidden = false;
+      $('winClose').focus({ preventScroll: true });
+    }, 1100);
+  }
+
+  let histDiff = 'easy', histSort = 'top', histFrom = null;
+  function openHistory() {
+    histFrom = document.activeElement;
+    histDiff = S.diff;
+    $('winBox').hidden = $('confirm').hidden = $('codeBox').hidden = true;
+    $('histBox').hidden = false;
+    askClear(false);
+    renderHistory();
+    $('histClose').focus();
+  }
+  function closeHistory() {
+    $('histBox').hidden = true;
+    if (histFrom && histFrom.offsetParent) histFrom.focus({ preventScroll: true });
+  }
+  function askClear(open) {
+    $('histAsk').hidden = !open;
+    $('histBtns').hidden = open;
+    if (open) $('histNo').focus();
+  }
+  function renderHistory() {
+    const t = L(), h = pastGames(), order = ranked(h, histDiff);
+    $('histTable').innerHTML = `<tr><th>${t.histDiff}</th><th>${t.histGames}</th><th>${t.histBest}</th><th>${t.histAvg}</th></tr>` + Object.keys(E.DIFF).map((d) => {
+      const l = ranked(h, d), on = d === histDiff;
+      return `<tr class="${on ? 'on' : ''}" data-diff="${d}"><td><button type="button" aria-pressed="${on}">${t.names[d]}</button></td><td>${h.filter((e) => e.d === d && !e.x).length}</td><td>${l.length ? fmtS(l[0].t) : '–'}</td><td>${l.length ? fmtS(average(l)) : '–'}</td></tr>`;
+    }).join('');
+    const top = histSort === 'top', mine = top ? order : h.filter((e) => e.d === histDiff).reverse().sort((a, b) => b.at - a.at);
+    const day = new Intl.DateTimeFormat(lang === 'sk' ? 'sk-SK' : 'en-GB', { day: 'numeric', month: lang === 'sk' ? 'numeric' : 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    $('histList').innerHTML = mine.map((e) => {
+      const rank = counted(e) ? 1 + order.filter((x) => x.t < e.t).length : 0;
+      const notes = [e.x ? t.histShown : e.h ? t.histHints(e.h) : t.histClean, e.r ? t.histReplay : '', e.e ? t.histErrs(e.e) : ''].filter(Boolean).join(' · ');
+      return `<li class="${rank === 1 ? 'best' : ''}${e.run === S.run ? ' now' : ''}"><span class="h-rank">${rank ? ['', '🥇', '🥈', '🥉'][rank] || rank + '.' : '–'}</span><b>${e.x ? '–' : fmtS(e.t)}</b><span class="h-info">${e.at ? day.format(e.at) : t.histOld}<small>${notes}</small></span></li>`;
+    }).join('') || `<li class="none">${top ? t.histNoTop : t.histEmpty}</li>`;
+    $('histSort').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sort === histSort));
+    $('histClear').hidden = !h.length;
   }
 
   // ================================================================ generovanie (Web Worker z Blobu)
@@ -371,7 +504,8 @@
   function start(fresh, seed = (Math.random() * 2 ** 32) >>> 0) {
     clearTimeout(ovTimer);
     pending = null;
-    $('overlay').hidden = $('confirm').hidden = $('codeBox').hidden = true;
+    clearTimeout(winTimer);
+    $('overlay').hidden = $('confirm').hidden = $('codeBox').hidden = $('winBox').hidden = true;
     store.set('settings', { diff: S.diff });
     if (!fresh && resume()) return;
     S.phase = 'generating';
@@ -381,15 +515,19 @@
     generate({ id: ++S.gen, diff: S.diff, seed });
   }
 
-  function begin(G, saved) {
+  function begin(G, saved, again) {
     clearTimeout(ovTimer);
-    $('overlay').hidden = true;
+    clearTimeout(winTimer);
+    $('overlay').hidden = $('winBox').hidden = true;
     const zero = () => new Array(G.puzzle.length).fill(0);
     Object.assign(S, {
       G, sel: -1, digit: 0, brush: '', undo: [], redo: [], hint: null, phase: 'playing',
       val: G.puzzle.slice(), notes: zero(), cut: zero(), mark: zero(), guess: zero(), known: null, cand: false, elapsed: 0, hints: 0, moved: false,
+      errs: 0, run: newRun(),
+      replay: !!again || pastGames().some((e) => e.d === G.diff && e.s === G.seed && e.g === G.gen),
     });
     if (saved) for (const k of ['phase', 'val', 'notes', 'elapsed', 'hints', 'moved']) S[k] = saved[k];
+    if (saved) { S.errs = saved.errs === undefined ? null : saved.errs; S.replay = !!saved.replay; if (saved.run) S.run = saved.run; }
     if (saved && saved.mark) S.mark = saved.mark.map((x, i) => S.val[i] ? 0 : x);   // vo v33 mohla byť aj na čísle
     if (saved && saved.guess) { S.guess = saved.guess; S.known = saved.known; }
     // hry uložené pred v6 stav tlačidla nemajú: zapnuté, ak sú kandidáti všade
@@ -426,12 +564,12 @@
     if (G.gen === undefined) G.gen = G.level === 1 && String(E.generateSync(G.diff, G.seed).puzzle) === String(G.puzzle) ? E.GEN : 0;
     return G.gen === E.GEN ? E.codeOf(G.diff, G.seed) : '';
   }
-  const dialogOpen = () => !$('confirm').hidden || !$('codeBox').hidden;
+  const dialogOpen = () => ['confirm', 'codeBox', 'winBox', 'histBox'].some((id) => !$(id).hidden);
 
   function openCodeBox() {
     if (S.phase === 'generating') return;
     const code = gameCode();
-    $('confirm').hidden = true;
+    $('confirm').hidden = $('winBox').hidden = true;
     $('codeBox').hidden = false;
     $('codeOut').textContent = code;
     $('codeRow').hidden = !code;
@@ -750,6 +888,8 @@
     $('appVersion').textContent = `${APP_VERSION} · ${APP_DATE} · ${IS_STANDALONE ? t.verApp : t.verWeb}`;
     renderInstallTip();
     renderAll();
+    if (!$('winBox').hidden) renderWin();
+    if (!$('histBox').hidden) renderHistory();
   }
 
   // ================================================================ ťahy
@@ -782,7 +922,7 @@
       else S.status = full ? { key: 'stFull', cls: 'lose' } : modeStatus();
     }
     renderAll();
-    if (S.phase === 'won') celebrate();
+    if (S.phase === 'won') { celebrate(); showWin(); }
     save();
   }
   const modeStatus = () => ({ key: S.brush === 'wipe' ? 'stWipe' : S.brush === 'mark' ? 'stMark' : S.mode === 'note' ? (S.cand ? 'stCut' : 'stNote') : OPTS.Fast ? 'stFast' : 'stStart' });
@@ -792,6 +932,7 @@
     S.sel = -1; S.digit = 0; S.brush = '';
     S.undo = []; S.redo = [];
     S.status = { key: 'stWon', cls: 'win', p: { t: S.elapsed, hints: S.hints, tips: tipCount() } };
+    record(false);
   }
 
   function celebrate() {
@@ -816,6 +957,7 @@
       }
     }
     S.guess[i] = verdict === 'stGuess' || verdict === 'stBadGuess' ? 1 : 0;
+    if (d !== right && S.errs !== null) S.errs++;
     S.val[i] = d;
     S.notes[i] = 0;
     if (OPTS.Auto) for (const p of geo().peers[i]) S.notes[p] &= ~E.bit(d);
@@ -896,7 +1038,7 @@
   function restart() {
     if (S.phase === 'won' || S.phase === 'solved') {
       const G = S.G;
-      begin(G, null);
+      begin(G, null, true);              // tie isté čísla druhý raz: čas sa neráta do poradia
       return;
     }
     move(() => { S.val = S.G.puzzle.slice(); S.notes = S.notes.map(() => 0); S.cut = S.cut.map(() => 0); S.mark = S.mark.map(() => 0); S.guess = S.guess.map(() => 0); S.known = null; S.cand = false; });
@@ -912,6 +1054,7 @@
     S.phase = 'solved';
     S.hints++;                       // ukázané riešenie sa vo výsledku ráta ako nápoveda
     S.status = { key: 'stSolved' };
+    record(true);
     after();
   }
 
@@ -1126,7 +1269,11 @@
   const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
   document.addEventListener('keydown', (e) => {
     if (e.target.matches('input, select, textarea') || !S.G) return;
-    if (dialogOpen()) { if (e.key === 'Escape') $('confirm').hidden = $('codeBox').hidden = true; return; }
+    if (dialogOpen()) {
+      if (e.key === 'Escape') { if (!$('histBox').hidden) closeHistory(); $('confirm').hidden = $('codeBox').hidden = $('winBox').hidden = true; }
+      else if (e.key.toLowerCase() === 'n' && !$('winBox').hidden && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); askNew(); }
+      return;
+    }
     const k = e.key.toLowerCase();
     if (e.metaKey || e.ctrlKey) {
       if (k === 'z') { e.preventDefault(); if (e.shiftKey) travel(S.redo, S.undo); else travel(S.undo, S.redo); }
@@ -1160,6 +1307,24 @@
   on('confirmYes', () => { $('confirm').hidden = true; onYes(); });
   on('codeBtn', () => { if ($('codeBox').hidden) openCodeBox(); else $('codeBox').hidden = true; });
   on('codeTag', openCodeBox);
+  on('histBtn', openHistory);
+  on('winHist', openHistory);
+  on('winNew', askNew);
+  on('winClose', () => { $('winBox').hidden = true; });
+  on('histClose', closeHistory);
+  on('histClear', () => askClear(true));
+  on('histNo', () => { askClear(false); $('histClose').focus(); });
+  on('histYes', () => { store.set('history', []); askClear(false); renderHistory(); $('histClose').focus(); });
+  $('histBox').addEventListener('click', (e) => {
+    if (e.target === $('histBox')) { closeHistory(); return; }
+    const row = e.target.closest('[data-diff]'), sort = e.target.closest('[data-sort]');
+    if (row) histDiff = row.dataset.diff;
+    if (sort) histSort = sort.dataset.sort;
+    if (!row && !sort) return;
+    renderHistory();
+    $('histBody').scrollTop = 0;
+    if (row) $('histTable').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+  });
   on('codeCopy', copyCode);
   on('codeClose', () => { $('codeBox').hidden = true; });
   $('codeForm').addEventListener('submit', (e) => { e.preventDefault(); openCode(); });
@@ -1238,6 +1403,7 @@
   if (T[urlLang]) lang = urlLang;
   const cfg = store.get('settings') || {};
   if (E.DIFF[cfg.diff]) S.diff = cfg.diff;
+  importOld();
   applyLanguage();
   S.phase = 'generating';
   start(false);

@@ -65,6 +65,13 @@ Zruší ju Zmazať alebo zápis čísla; kandidáti pod ňou ostanú.
 Čísla, Značka a Zmazať sa dajú z číselníka potiahnuť na políčko (udalosti `pointer*` v `app.js`).
 Pri dotyku sa prvok nesie nad prstom a platí políčko pod ním.
 
+## História na tomto zariadení
+
+Dohraté hry sú len v prehliadači (`localStorage`, kľúč `sdk-history`), nikam sa neposielajú; web, aplikácia na ploche telefónu a aplikácia pre macOS majú každá svoju.
+Do rebríčka, najlepšieho času a priemeru sa rátajú len hry bez nápovedy a bez ukázaného riešenia, a len prvé hranie zadania (`counted` v `app.js`).
+Reštart počas hry čas nenuluje. Chyby a Späť čas nevyradia, počet chýb sa zapíše k hre.
+Uchováva sa najviac 2000 hier, najlepšie časy sa nemažú.
+
 ## Kód zadania
 
 Kód ako `40KA-AB93` obsahuje obtiažnosť, číslo pre generátor a kontrolný znak (`codeOf`, `parseCode`).
