@@ -1,0 +1,33 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "sudoku": {
+      "top": {
+        "$diff": {
+          ".indexOn": "t",
+          ".read": "(query.orderByChild === 't' && query.limitToFirst <= 500) || (auth != null && query.orderByKey && query.startAt === auth.uid && query.endAt === auth.uid + '~9')",
+          "$place": {
+            ".write": "auth != null && ($place === auth.uid || ($place.beginsWith(auth.uid + '~') && $place.matches(/^[^~]+~[1-9]$/))) && auth.token.firebase.sign_in_provider === 'google.com'",
+            ".validate": "$diff.matches(/^(easy|medium|hard|expert|master)$/) && newData.hasChildren(['n', 't', 'at']) && (!data.exists() || newData.child('t').val() < data.child('t').val() || (newData.child('t').val() === data.child('t').val() && newData.child('at').val() === data.child('at').val()))",
+            "n": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20 && newData.val().matches(/^[^ @]/) && !newData.val().contains('@')"
+            },
+            "t": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= ($diff === 'easy' ? 30 : $diff === 'medium' ? 45 : 60) && newData.val() <= 86400"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && newData.val() >= 1735689600000 && newData.val() <= now"
+            },
+            "g": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-z]{8,20}$/)"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

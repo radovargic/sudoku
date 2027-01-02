@@ -200,7 +200,7 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
   padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
 }
 .hist-box { display: flex; flex-direction: column; width: min(520px, 100%); max-height: 100%; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .12); }
-.hist-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.hist-body { flex: 1; min-height: 0; margin: 0 -4px; padding: 0 4px; overflow-y: auto; overscroll-behavior: contain; }
 .hist-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .hist-table th { font-weight: 400; font-size: 12px; color: var(--muted); }
 .hist-table th, .hist-table td { padding: 2px 8px; text-align: right; }
@@ -209,7 +209,7 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
 .hist-table tr.on { background: #f1f6ff; font-weight: 600; }
 .hist-table button { width: 100%; min-height: 34px; padding: 0 8px; border: 0; background: none; font: inherit; color: var(--accent); text-align: left; cursor: pointer; }
 .hist-rule { margin: 8px 0 10px; font-size: 12.5px; color: var(--muted); }
-.hist-sort { display: flex; gap: 6px; margin-bottom: 4px; }
+.hist-sort { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .hist-sort .btn { font-size: 13px; }
 .hist-sort [aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .hist-list { margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
@@ -222,6 +222,19 @@ select { font: inherit; font-size: 16px; color: var(--ink); padding: 5px 7px; bo
 .h-rank { min-width: 26px; text-align: right; color: var(--muted); }
 .h-info { flex: 1; font-size: 13px; }
 .h-info small { display: block; font-size: 12.5px; color: var(--muted); }
+.net-diffs { display: flex; flex-wrap: wrap; gap: 6px; }
+.net-diffs .btn { padding: 6px 10px; font-size: 13px; }
+.net-diffs [aria-pressed="true"] { border-color: var(--accent); background: #f1f6ff; color: var(--accent); font-weight: 600; }
+.net { margin-bottom: 10px; font-size: 14px; }
+.net p { margin: 0 0 8px; }
+.net-msg { font-weight: 600; }
+.net-msg:empty { display: none; }
+.net label { display: block; margin-bottom: 4px; }
+.net-in { width: 100%; margin-bottom: 8px; font-family: inherit; text-transform: none; }
+#netMe .btn { font-size: 13px; padding: 5px 10px; }
+#netWho { margin-bottom: 4px; }
+.h-name { overflow-wrap: anywhere; }
+.hist-list li.none { flex-wrap: wrap; }
 .hist-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; font-size: 14px; }
 .hist-foot span { flex: 1 1 100%; }
 .hist-foot .btn { min-height: 40px; }

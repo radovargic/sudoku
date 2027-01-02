@@ -11,7 +11,8 @@ Pri prvom spustení macOS upozorní, že aplikáciu nevie overiť
   b. Otvorte Systémové nastavenia → Súkromie a bezpečnosť.
   c. Dole pri správe, že „@NAME@“ bola zablokovaná, kliknite na „Napriek tomu otvoriť“ a potvrďte.
 
-Aplikácia funguje bez internetu a nič nikam neodosiela.
+Aplikácia funguje bez internetu. Na internet sa pripojí, len keď otvoríte zdieľaný
+rebríček alebo v ňom zverejníte svoj čas.
 Odinštalovanie: presuňte „@NAME@“ z Aplikácií do koša.
 
 Zdrojový kód a nové verzie: @HOME@

@@ -11,7 +11,8 @@ On first launch macOS warns that it cannot verify the app
   b. Open System Settings → Privacy & Security.
   c. At the bottom, next to "@NAME@ was blocked…", click "Open Anyway" and confirm.
 
-The app works offline and sends nothing anywhere.
+The app works offline. It contacts the internet only when you open the shared
+leaderboard or publish your time there.
 Uninstall: move "@NAME@" from Applications to the Trash.
 
 Source code and new versions: @HOME@

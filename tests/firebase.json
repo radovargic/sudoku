@@ -1,0 +1,11 @@
+{
+  "database": { "rules": "pravidla.json" },
+  "emulators": {
+    "database": { "host": "127.0.0.1", "port": 9020 },
+    "auth": { "host": "127.0.0.1", "port": 9119 },
+    "hub": { "host": "127.0.0.1", "port": 4420 },
+    "logging": { "host": "127.0.0.1", "port": 4520 },
+    "ui": { "enabled": false },
+    "singleProjectMode": true
+  }
+}

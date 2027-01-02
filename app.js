@@ -3,7 +3,7 @@
   'use strict';
 
   // Verzia aplikácie: pri vydaní zvýš spolu s ?v= v index.html a VERSION v sw.js.
-  const APP_VERSION = 'v36', APP_DATE = '2027-01-02';
+  const APP_VERSION = 'v38', APP_DATE = '2027-01-02';
 
   const E = SudokuEngineFactory();
   const $ = (id) => document.getElementById(id);
@@ -16,6 +16,9 @@
 
   // Riadky sa označujú písmenami zdola nahor: A je najspodnejší.
   const rowName = (r, N) => String.fromCharCode(64 + N - r);
+
+  // v aplikácii pre macOS sa otvorí v prehliadači
+  const PRIVACY = (/^http/.test(location.protocol) ? '' : 'https://radovargic.github.io/sudoku/') + 'privacy.html';
 
   const T = {
     sk: {
@@ -126,6 +129,7 @@
         <li><b>Rozpoznávanie tipov</b> sa zapína v nastaveniach. <b>Fialové číslo s otáznikom</b> je potom tip: je správne, ale keď ste ho doplnili, technikami tejto obtiažnosti sa ešte odvodiť nedalo. <b>Červené s otáznikom</b> je nesprávny tip: nedalo sa ešte vedieť, že tam nepatrí. <b>Červené s bodkou</b> je chyba, ktorej sa už dalo vyhnúť.</li>
         <li><b>Kód</b> pod názvom obtiažnosti (napr. 40KA-AB93) označuje zadanie. Kto ho zadá cez tlačidlo <b>Kód</b>, dostane presne to isté sudoku.</li>
         <li><b>História</b> – dohraté hry na tomto zariadení, rebríček časov s dátumom, najlepší a priemerný čas v každej obtiažnosti. Poradie sa počíta len z hier bez nápovedy a z prvého hrania zadania. Chyby a Späť čas nevyradia, chyby sa len zapíšu k hre. História sa nikam neposiela.</li>
+        <li><b>Zdieľaný rebríček</b> – v Histórii, časy hráčov z celého internetu. Pozerať si ho môže každý. Svoje najlepšie časy, najviac 10 v každej obtiažnosti, tam pridáte tlačidlom <b>Zverejniť čas</b> po prihlásení cez Google; uvidí sa len prezývka, čas a dátum. Kedykoľvek ich môžete zmazať. <a href="${PRIVACY}#sk" target="_blank" rel="noopener">Ochrana súkromia</a></li>
         <li>Každá obtiažnosť si pamätá svoju rozohranú hru.</li></ul>
         <h2>Obtiažnosti</h2><ul>
         <li><b>Ľahké, Stredné</b> – stačí hľadať jediné miesto pre číslo alebo jediné možné číslo pre políčko. Líšia sa počtom zadaných čísel: približne 40 a približne 30.</li>
@@ -150,6 +154,14 @@
       resSub: (p) => `Najlepší: ${p.best} (chýbalo ${p.by}). Priemer: ${p.avg}.`, resAvg: (p) => `Priemer: ${p.avg}.`,
       resHints: (n) => `Nápovedy: ${n}, preto sa čas neráta do poradia.`, resReplay: 'Toto zadanie ste tu už mali, preto sa čas neráta do poradia.',
       resBestIs: (p) => `Najlepší čas: ${p.best}. Priemer: ${p.avg}.`,
+      onTab: 'Zdieľaný', onHead: 'Zdieľaný rebríček', onRule: 'Najlepšie časy hráčov, ktorí ich zverejnili. Každý má v obtiažnosti najviac 10 časov.',
+      onLoading: 'Načítavam…', onEmpty: 'Zatiaľ tu nie je žiadny čas. Buďte prvý.', onRetry: 'Skúsiť znova', onYou: 'vy',
+      onPub: 'Zverejniť čas', onPubT: (x) => `Zverejniť môj čas ${x}`, onName: 'Prezývka (najviac 20 znakov)', onSave: 'Uložiť', onCancel: 'Zrušiť', onSend: 'Zverejniť', onGoogle: 'Prihlásiť sa cez Google a zverejniť',
+      onInfo: (x) => `Každý uvidí prezývku, čas ${x} a dátum. E-mail sa nezverejní.`, onRenInfo: 'Prezývka sa zmení pri všetkých vašich časoch.', onPrivacy: 'Ochrana súkromia',
+      onAs: 'Hráte ako', onRename: 'Zmeniť prezývku', onOut: 'Odhlásiť', onDel: 'Zmazať moje záznamy', onDelSure: 'Zmazať všetky vaše zverejnené časy, prezývku aj účet v tejto hre? Nedá sa to vrátiť.',
+      onDone: 'Čas je zverejnený.', onFull: 'Zverejnených už máte 10 lepších časov, preto zostávajú.', onDup: 'Tento čas už máte zverejnený.', onRenamed: 'Prezývka je zmenená.', onDeleted: 'Vaše záznamy a účet v hre sú zmazané.', onWork: 'Čakajte…',
+      onErr: { net: 'Rebríček sa teraz nedá načítať. Skontrolujte pripojenie na internet.', denied: 'Rebríček požiadavku neprijal, hra je asi v staršej verzii. Zavrite ju a otvorte znova, v aplikácii pre Mac nainštalujte najnovšiu verziu.', config: 'Zdieľaný rebríček ešte nie je nastavený.', signin: 'Prihlásenie vypršalo, prihláste sa znova.',
+        old: 'Časy a prezývka sú zmazané. Na zmazanie účtu sa treba ešte raz prihlásiť.', name: 'Zadajte prezývku, najviac 20 znakov a bez znaku @.', cancel: 'Prihlásenie ste zrušili, nič sa nezverejnilo.', other: 'Nepodarilo sa to. Skúste to neskôr.' },
       verApp: 'aplikácia', verWeb: 'web', num: (x) => x.toFixed(1).replace('.', ','), row: 'riadok', col: 'stĺpec',
     },
 
@@ -260,6 +272,7 @@
         <li><b>Guess detection</b> can be turned on in Settings. A <b>purple number with a question mark</b> is then a guess: it is correct, but when you placed it, the techniques of this difficulty could not prove it yet. <b>Red with a question mark</b> is a wrong guess: there was no way to know yet that it does not belong there. <b>Red with a dot</b> is a mistake you could already have avoided.</li>
         <li>The <b>code</b> under the difficulty name (e.g. 40KA-AB93) identifies the puzzle. Anyone who enters it with the <b>Code</b> button gets exactly the same sudoku.</li>
         <li><b>History</b> – finished games on this device, with a dated leaderboard, the best and the average time at each difficulty. Only games without hints and the first play of a puzzle are ranked. Mistakes and Undo do not disqualify a time; mistakes are just noted with the game. The history is not sent anywhere.</li>
+        <li><b>Shared leaderboard</b> – in History, times of players from anywhere. Everyone can view it. Add your best times, up to 10 per difficulty, with <b>Publish time</b> after signing in with Google; only your nickname, the time and the date are shown. You can delete them at any time. <a href="${PRIVACY}" target="_blank" rel="noopener">Privacy</a></li>
         <li>Each difficulty remembers its own unfinished game.</li></ul>
         <h2>Difficulties</h2><ul>
         <li><b>Easy, Medium</b> – finding the only place for a number or the only number for a cell is enough. They differ in the count of given numbers: about 40 and about 30.</li>
@@ -284,6 +297,14 @@
       resSub: (p) => `Best: ${p.best} (${p.by} faster). Average: ${p.avg}.`, resAvg: (p) => `Average: ${p.avg}.`,
       resHints: (n) => `Hints: ${n}, so this time is not ranked.`, resReplay: 'You have had this puzzle here before, so this time is not ranked.',
       resBestIs: (p) => `Best time: ${p.best}. Average: ${p.avg}.`,
+      onTab: 'Shared', onHead: 'Shared leaderboard', onRule: 'Best times of players who published them. Each player has at most 10 per difficulty.',
+      onLoading: 'Loading…', onEmpty: 'No times here yet. Be the first.', onRetry: 'Try again', onYou: 'you',
+      onPub: 'Publish time', onPubT: (x) => `Publish my time ${x}`, onName: 'Nickname (up to 20 characters)', onSave: 'Save', onCancel: 'Cancel', onSend: 'Publish', onGoogle: 'Sign in with Google and publish',
+      onInfo: (x) => `Everyone will see your nickname, the time ${x} and the date. Your e-mail is not published.`, onRenInfo: 'The nickname will change on all your times.', onPrivacy: 'Privacy',
+      onAs: 'Playing as', onRename: 'Change nickname', onOut: 'Sign out', onDel: 'Delete my records', onDelSure: 'Delete all your published times, your nickname and your account in this game? This cannot be undone.',
+      onDone: 'Your time is published.', onFull: 'You already have 10 better published times, so they stay.', onDup: 'This time is already published.', onRenamed: 'Your nickname is changed.', onDeleted: 'Your records and your account in the game are deleted.', onWork: 'Please wait…',
+      onErr: { net: 'The leaderboard cannot be loaded now. Check your internet connection.', denied: 'The leaderboard did not accept this; your game is probably an older version. Close it and open it again, or install the latest version of the Mac app.', config: 'The shared leaderboard is not set up yet.', signin: 'Your sign-in has expired, please sign in again.',
+        old: 'Your times and nickname are deleted. To delete the account as well, please sign in once more.', name: 'Enter a nickname, up to 20 characters and without the @ sign.', cancel: 'You cancelled the sign-in, nothing was published.', other: 'It did not work. Please try again later.' },
       verApp: 'app', verWeb: 'web', num: (x) => x.toFixed(1), row: 'row', col: 'column',
     },
   };
@@ -416,6 +437,7 @@
     $('winHead').textContent = head;
     $('winHead').className = 'win-head' + (counted(e) ? '' : ' plain');
     $('winSub').textContent = sub;
+    $('winPub').hidden = !publishable(e.d).some((x) => x.run === e.run);
     return true;
   }
   let winTimer = 0;
@@ -430,13 +452,16 @@
   }
 
   let histDiff = 'easy', histSort = 'top', histFrom = null;
-  function openHistory() {
+  function openHistory(shared) {
     histFrom = document.activeElement;
     histDiff = S.diff;
+    histSort = shared === true ? 'net' : histSort === 'net' ? 'top' : histSort;   // zdieľaný rebríček sa otvorí len na požiadanie
     $('winBox').hidden = $('confirm').hidden = $('codeBox').hidden = true;
     $('histBox').hidden = false;
     askClear(false);
+    openNet('');
     renderHistory();
+    if (histSort === 'net') loadNet();
     $('histClose').focus();
   }
   function closeHistory() {
@@ -449,7 +474,14 @@
     if (open) $('histNo').focus();
   }
   function renderHistory() {
-    const t = L(), h = pastGames(), order = ranked(h, histDiff);
+    const t = L(), h = pastGames(), order = ranked(h, histDiff), net = histSort === 'net';
+    $('histHead').textContent = net ? t.onHead : t.histHead;
+    $('histRule').textContent = net ? t.onRule : t.histRule;
+    $('histTable').hidden = net;
+    $('netDiffs').hidden = $('netBox').hidden = !net;
+    $('histSort').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sort === histSort));
+    $('histClear').hidden = net || !h.length;
+    if (net) { renderNet(); return; }
     $('histTable').innerHTML = `<tr><th>${t.histDiff}</th><th>${t.histGames}</th><th>${t.histBest}</th><th>${t.histAvg}</th></tr>` + Object.keys(E.DIFF).map((d) => {
       const l = ranked(h, d), on = d === histDiff;
       return `<tr class="${on ? 'on' : ''}" data-diff="${d}"><td><button type="button" aria-pressed="${on}">${t.names[d]}</button></td><td>${h.filter((e) => e.d === d && !e.x).length}</td><td>${l.length ? fmtS(l[0].t) : '–'}</td><td>${l.length ? fmtS(average(l)) : '–'}</td></tr>`;
@@ -461,8 +493,126 @@
       const notes = [e.x ? t.histShown : e.h ? t.histHints(e.h) : t.histClean, e.r ? t.histReplay : '', e.e ? t.histErrs(e.e) : ''].filter(Boolean).join(' · ');
       return `<li class="${rank === 1 ? 'best' : ''}${e.run === S.run ? ' now' : ''}"><span class="h-rank">${rank ? ['', '🥇', '🥈', '🥉'][rank] || rank + '.' : '–'}</span><b>${e.x ? '–' : fmtS(e.t)}</b><span class="h-info">${e.at ? day.format(e.at) : t.histOld}<small>${notes}</small></span></li>`;
     }).join('') || `<li class="none">${top ? t.histNoTop : t.histEmpty}</li>`;
-    $('histSort').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sort === histSort));
-    $('histClear').hidden = !h.length;
+  }
+
+  // ================================================================ zdieľaný rebríček (online.js)
+  const Net = SudokuOnline;
+  const netState = { diff: '', list: null, own: [], err: '', msg: '', form: '', run: '', busy: false, seq: 0 };   // form: '' | pub | name | del
+  // Hry, ktoré sa dajú zverejniť: najlepšie časy na zariadení, najviac toľko, koľko ich hráč môže mať online.
+  const publishable = (d) => Net.canSign ? ranked(pastGames(), d).filter((e) => Net.canPublish(d, e.t)).slice(0, Net.MINE) : [];
+  const gameOf = (run) => pastGames().find((e) => e.run === run);
+
+  async function loadNet() {
+    const d = histDiff, seq = ++netState.seq;
+    Object.assign(netState, { diff: d, list: null, own: [], err: '' });
+    renderNet();
+    try {
+      const l = await Net.top(d), m = Net.me();
+      let own = m ? l.filter((x) => x.uid === m.uid) : [];
+      if (m && l.length >= Net.LIMIT) own = await Net.own(d).catch(() => own);      // moje časy môžu byť až za koncom výpisu
+      if (seq === netState.seq) Object.assign(netState, { list: l, own });
+    }
+    catch (e) { console.warn(e); if (seq === netState.seq) netState.err = e.code || 'other'; }
+    if (seq === netState.seq) renderNet();
+  }
+  function openNet(form, run) {
+    netState.form = form;
+    netState.run = run || '';
+    netState.msg = '';
+    if (form !== 'pub' && form !== 'name') return;
+    const m = Net.me();
+    $('netName').value = m ? m.name : '';
+    if (m && !m.name) Net.savedName().then((n) => { if (n && !$('netName').value) $('netName').value = n; }).catch(() => {});
+  }
+  // najlepší čas zo zariadenia, ktorý ešte nie je zverejnený a dostal by sa medzi moje najlepšie
+  const nextNet = () => netState.list ? publishable(histDiff).find((e) => Net.fits(netState.own, e)) : null;
+  function renderNet() {
+    if (histSort !== 'net' || $('histBox').hidden) return;
+    const t = L(), m = Net.me(), f = netState.form;
+    const next = nextNet(), e = f === 'pub' ? gameOf(netState.run) : next, isMine = (x) => !!m && x.uid === m.uid;
+    $('netDiffs').innerHTML = Object.keys(E.DIFF).map((d) => `<button type="button" class="btn" data-diff="${d}" aria-pressed="${d === histDiff}">${t.names[d]}</button>`).join('');
+    const ul = $('histList');
+    ul.innerHTML = '';
+    const line = (text) => { const li = document.createElement('li'); li.className = 'none'; li.textContent = text; ul.appendChild(li); return li; };
+    if (netState.err) {
+      const b = document.createElement('button');
+      b.className = 'btn'; b.textContent = t.onRetry; b.onclick = loadNet;
+      line(t.onErr[netState.err] || t.onErr.other).appendChild(b);
+    } else if (!netState.list) line(t.onLoading);
+    else if (!netState.list.length) line(t.onEmpty);
+    else {
+      const day = new Intl.DateTimeFormat(lang === 'sk' ? 'sk-SK' : 'en-GB', { day: 'numeric', month: lang === 'sk' ? 'numeric' : 'short', year: 'numeric' });
+      for (const x of netState.list) {
+        const rank = 1 + netState.list.filter((y) => y.t < x.t).length, li = document.createElement('li');
+        li.className = (rank === 1 ? 'best' : '') + (isMine(x) ? ' now' : '');
+        li.innerHTML = `<span class="h-rank">${['', '🥇', '🥈', '🥉'][rank] || rank + '.'}</span><b>${fmtS(x.t)}</b><span class="h-info"><span class="h-name"></span><small>${day.format(x.at)}</small></span>`;
+        li.querySelector('.h-name').textContent = x.n + (isMine(x) ? ` (${t.onYou})` : '');      // cudzí text, nikdy nie ako HTML
+        ul.appendChild(li);
+      }
+    }
+    // zverejnenie a účet
+    $('netPrivacy').href = PRIVACY + (lang === 'sk' ? '#sk' : '');
+    $('netMsg').textContent = netState.busy ? t.onWork : netState.msg;
+    $('netPub').hidden = !!f || !next;
+    if (e) $('netPub').textContent = t.onPubT(fmtS(e.t));
+    $('netForm').hidden = f !== 'pub' && f !== 'name';
+    $('netInfo').textContent = f === 'name' ? t.onRenInfo : e ? t.onInfo(fmtS(e.t)) : '';
+    $('netSend').textContent = f === 'name' ? t.onSave : m ? t.onSend : t.onGoogle;
+    $('netMe').hidden = !m || !!f;
+    $('netWho').textContent = m && m.name ? `${t.onAs} ${m.name}` : '';
+    $('netDelAsk').hidden = f !== 'del';
+    $('netBox').querySelectorAll('button, input').forEach((b) => { b.disabled = netState.busy; });
+  }
+  // Spoločný priebeh: zablokuje tlačidlá, chybu ukáže slovami.
+  async function netRun(fn) {
+    if (netState.busy) return;
+    netState.busy = true; netState.msg = '';
+    renderNet();
+    let msg;
+    try { msg = await fn(); } catch (e) { console.warn(e); msg = L().onErr[e.code] || L().onErr.other; }
+    netState.busy = false;
+    netState.msg = msg || '';
+    renderNet();
+  }
+  // job: { act: 'pub' | 'name' | 'del', run, name }; access = práve získané prihlásenie z Googlu
+  const netJob = (job, access) => netRun(async () => {
+    const t = L();
+    if (access) await Net.exchange(access, job.name);
+    else if (!Net.me() && !(await Net.signIn({ ...job, lang, diff: histDiff }))) return t.onErr.cancel;
+    if (job.act === 'del') {
+      try { await Net.removeAll(); } catch (e) {
+        if (e.code === 'old') { Net.signOut(); netState.form = 'del'; }   // ďalšie potvrdenie prihlási znova a účet zmaže
+        loadNet();
+        throw e;
+      }
+      netState.form = '';
+      loadNet();
+      return t.onDeleted;
+    }
+    const e = job.act === 'pub' ? gameOf(job.run) : null;
+    const res = await Net.publish(job.name, e);
+    netState.form = '';
+    loadNet();
+    return job.act === 'name' ? t.onRenamed : res === 'full' ? t.onFull : res === 'dup' ? t.onDup : t.onDone;
+  });
+  function sendNet() {
+    const name = Net.cleanName($('netName').value);
+    if (!Net.nameOk(name)) { netState.msg = L().onErr.name; renderNet(); $('netName').focus(); return; }
+    netJob({ act: netState.form, run: netState.run, name });
+  }
+  function publishFromWin() {
+    const run = S.run;
+    openHistory(true);
+    openNet('pub', run);
+    renderNet();
+    $('netName').focus();
+  }
+  // Po návrate z Googlu dokončí, čo hráč začal.
+  function finishReturn(r) {
+    openHistory(true);
+    if (r.job.diff !== histDiff && E.DIFF[r.job.diff]) { histDiff = r.job.diff; renderHistory(); loadNet(); }
+    if (r.access) netJob(r.job, r.access);
+    else { netState.msg = L().onErr.cancel; renderNet(); }
   }
 
   // ================================================================ generovanie (Web Worker z Blobu)
@@ -1307,8 +1457,18 @@
   on('confirmYes', () => { $('confirm').hidden = true; onYes(); });
   on('codeBtn', () => { if ($('codeBox').hidden) openCodeBox(); else $('codeBox').hidden = true; });
   on('codeTag', openCodeBox);
-  on('histBtn', openHistory);
-  on('winHist', openHistory);
+  on('histBtn', () => openHistory());
+  on('winHist', () => openHistory());
+  on('winPub', publishFromWin);
+  on('netPub', () => { const e = nextNet(); if (!e) return; openNet('pub', e.run); renderNet(); $('netName').focus(); });
+  on('netRename', () => { openNet('name'); renderNet(); $('netName').focus(); });
+  on('netCancel', () => { openNet(''); renderNet(); });
+  $('netForm').addEventListener('submit', (e) => { e.preventDefault(); sendNet(); });
+  on('netOut', () => { Net.signOut(); netState.msg = ''; renderNet(); });
+  $('netName').addEventListener('input', () => { if (netState.msg) { netState.msg = ''; renderNet(); } });
+  on('netDel', () => { openNet('del'); renderNet(); $('netDelNo').focus(); });
+  on('netDelNo', () => { openNet(''); renderNet(); });
+  on('netDelYes', () => netJob({ act: 'del', name: '' }));
   on('winNew', askNew);
   on('winClose', () => { $('winBox').hidden = true; });
   on('histClose', closeHistory);
@@ -1318,12 +1478,15 @@
   $('histBox').addEventListener('click', (e) => {
     if (e.target === $('histBox')) { closeHistory(); return; }
     const row = e.target.closest('[data-diff]'), sort = e.target.closest('[data-sort]');
+    if (!row && !sort || netState.busy) return;
     if (row) histDiff = row.dataset.diff;
     if (sort) histSort = sort.dataset.sort;
-    if (!row && !sort) return;
+    openNet('');
+    askClear(false);
     renderHistory();
+    if (histSort === 'net') loadNet();
     $('histBody').scrollTop = 0;
-    if (row) $('histTable').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    if (row) $(histSort === 'net' ? 'netDiffs' : 'histTable').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
   });
   on('codeCopy', copyCode);
   on('codeClose', () => { $('codeBox').hidden = true; });
@@ -1404,9 +1567,12 @@
   const cfg = store.get('settings') || {};
   if (E.DIFF[cfg.diff]) S.diff = cfg.diff;
   importOld();
+  const back = Net.takeReturn();                  // návrat z prihlásenia cez Google
+  if (back && T[back.job.lang]) store.set('lang', lang = back.job.lang);
   applyLanguage();
   S.phase = 'generating';
   start(false);
+  if (back) finishReturn(back);
 
   window.__sdk = { S, E, enter, select };   // na ladenie z konzoly
 })();

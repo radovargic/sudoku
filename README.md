@@ -27,6 +27,8 @@ Zostavenie: `macos/build_dmg.sh` (nastavenia v `macos/app.conf`, potrebuje Xcode
 
 - `solver.js` – riešič, generátor, nápoveda a kód Workera (jedna funkcia `SudokuEngineFactory`).
 - `app.js` – rozhranie hry.
+- `online.js` – zdieľaný rebríček (Firebase, prihlásenie cez Google).
+- `privacy.html` – ochrana súkromia.
 - `index.html`, `style.css` – stránka a vzhľad.
 - `manifest.webmanifest`, `sw.js`, `icons/` – inštalácia ako aplikácia (PWA) a offline režim.
 - `test.js` – testy: `node test.js [počet_seedov] [obtiažnosť …]`.
@@ -71,6 +73,21 @@ Dohraté hry sú len v prehliadači (`localStorage`, kľúč `sdk-history`), nik
 Do rebríčka, najlepšieho času a priemeru sa rátajú len hry bez nápovedy a bez ukázaného riešenia, a len prvé hranie zadania (`counted` v `app.js`).
 Reštart počas hry čas nenuluje. Chyby a Späť čas nevyradia, počet chýb sa zapíše k hre.
 Uchováva sa najviac 2000 hier, najlepšie časy sa nemažú.
+
+## Zdieľaný rebríček
+
+Voliteľný, v Histórii na karte Zdieľaný; kým ho hráč neotvorí, hra sa s Firebase ani s Googlom nespojí.
+Čítanie je bez prihlásenia. Zverejniť čas sa dá po prihlásení cez Google, ukladá sa len prezývka, čas, dátum a náhodné označenie hry.
+Hráč má v každej obtiažnosti najviac desať časov na miestach `sudoku/top/<obtiažnosť>/<uid>` a `<uid>~1` až `<uid>~9`; iné kľúče pravidlá nepustia. Lepší čas nahradí najhorší z nich.
+Číta a zobrazuje sa 500 najlepších časov, aby desať ľudí nezaplnilo celý rebríček.
+E-mail je iba v účte vo Firebase Authentication; „Zmazať moje záznamy“ zmaže časy aj tento účet.
+Čas meria prehliadač, takže sa dá sfalšovať; podozrivý záznam sa maže v konzole Firebase.
+
+- `online.js` používa REST rozhranie Firebase bez knižníc. Prihlásenie je presmerovanie na Google a späť, preto musí byť adresa stránky medzi *Authorized redirect URIs* webového klienta v Google Cloud (projekt `radovargic-hry`). Na lokálne skúšanie je povolená `http://127.0.0.1:8137/`.
+- Aplikácia pre macOS má vlastného klienta typu iOS (`GOOGLE_CLIENT` v `macos/app.conf`).
+- `database.rules.json` je len vetva `sudoku`. Do konzoly sa vkladá spoločný súbor z `radovargic/multiminesweeper`, kam ju treba pri zmene preniesť.
+- Hranice časov sú v `online.js` (`MIN`, `MAX`) aj v pravidlách.
+- Test pravidiel: `cp database.rules.json tests/pravidla.json`, potom v `tests/` `firebase emulators:exec --only auth,database --project demo-sudoku "node test_rules.mjs"`.
 
 ## Kód zadania
 

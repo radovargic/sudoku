@@ -41,7 +41,7 @@ put CFBundleIdentifier "$BUNDLE_ID"; put CFBundleIconFile AppIcon; put CFBundleP
 put CFBundleInfoDictionaryVersion 6.0; put CFBundleDevelopmentRegion "$MENU_LANG"
 put CFBundleShortVersionString "$VERSION"; put CFBundleVersion "$BUILD_NO"
 put LSMinimumSystemVersion 12.0; put LSApplicationCategoryType "$CATEGORY"; put NSPrincipalClass NSApplication
-put WebAppHome "$HOME_URL"; put WebAppLang "$MENU_LANG"; put WebAppWidth "$WIDTH"; put WebAppHeight "$HEIGHT"; put WebAppDocuments "${DOCUMENTS:-no}"
+put WebAppHome "$HOME_URL"; put WebAppLang "$MENU_LANG"; put WebAppWidth "$WIDTH"; put WebAppHeight "$HEIGHT"; put WebAppDocuments "${DOCUMENTS:-no}"; put WebAppGoogleClient "${GOOGLE_CLIENT:-}"
 plutil -insert NSHighResolutionCapable -bool YES "$PL"
 if [ -f "$HERE/documents.json" ]; then
   for key in CFBundleDocumentTypes UTExportedTypeDeclarations; do
