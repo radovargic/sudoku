@@ -2,13 +2,13 @@
 // Stratégia stale-while-revalidate: okamžite sa vráti verzia z cache a na pozadí
 // sa stiahne nová, ktorá sa použije pri ďalšom spustení.
 // Pri vydaní zvýš VERSION spolu s ?v= v index.html a APP_VERSION v app.js.
-const VERSION = 'sdk-v16';
+const VERSION = 'sdk-v20';
 const ASSETS = [
   './',
   'index.html',
-  'style.css?v=16',
-  'solver.js?v=16',
-  'app.js?v=16',
+  'style.css?v=20',
+  'solver.js?v=20',
+  'app.js?v=20',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',

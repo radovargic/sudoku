@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <main class="app">
@@ -50,6 +50,7 @@
       </select>
     </label>
     <button id="newGame" class="btn" data-i18n="newGame" data-i18n-title="newGameTitle"></button>
+    <button id="codeBtn" class="btn" data-i18n="code" data-i18n-title="codeTitle"></button>
     <button id="restartBtn" class="btn" data-i18n="restart" data-i18n-title="restartTitle"></button>
     <button id="solveBtn" class="btn" data-i18n="solve" data-i18n-title="solveTitle"></button>
   </section>
@@ -59,10 +60,11 @@
       <div class="left">
         <div class="bar">
           <div class="counter" data-i18n-title="cellsLeft"><span class="ico">▦</span><span id="cellsLeft">00</span></div>
-          <div id="gameName" class="game-name"></div>
+          <div class="game-name"><span id="gameName"></span><button id="codeTag" class="code-tag" data-i18n-title="codeTitle"></button></div>
           <div class="counter" data-i18n-title="time"><span class="ico">⏱</span><span id="time">0:00</span></div>
         </div>
         <div class="board-wrap">
+          <div id="rowNames" class="row-names" aria-hidden="true"></div>
           <div id="board" class="board" role="grid"></div>
           <div id="overlay" class="overlay" hidden>
             <div class="ov-box">
@@ -71,11 +73,25 @@
               <div id="progText" class="ov-text">&nbsp;</div>
             </div>
           </div>
+          <div id="codeBox" class="overlay" role="dialog" aria-modal="true" data-i18n-aria="code" hidden>
+            <div class="ov-box">
+              <div id="codeRow">
+                <div class="ov-title" data-i18n="codeMine"></div>
+                <div class="code-row"><b id="codeOut" class="code-out"></b><button id="codeCopy" class="btn" data-i18n="copy"></button></div>
+              </div>
+              <form id="codeForm">
+                <label class="ov-title" for="codeInput" data-i18n="codeOther"></label>
+                <div class="code-row"><input id="codeInput" class="code-in" placeholder="XXXX-XXXX" maxlength="20" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="btn primary" data-i18n="open"></button></div>
+              </form>
+              <div id="codeMsg" class="ov-text" role="status"></div>
+              <button id="codeClose" class="btn" type="button" data-i18n="close"></button>
+            </div>
+          </div>
           <div id="confirm" class="overlay" role="dialog" aria-modal="true" aria-labelledby="confirmText" hidden>
             <div class="ov-box">
-              <div id="confirmText" class="ov-title" data-i18n="confirmNew"></div>
+              <div id="confirmText" class="ov-title"></div>
               <div class="ov-btns">
-                <button id="confirmYes" class="btn primary" data-i18n="newGame"></button>
+                <button id="confirmYes" class="btn primary"></button>
                 <button id="confirmNo" class="btn" data-i18n="keepPlaying"></button>
               </div>
             </div>
@@ -120,8 +136,8 @@
 
   <section class="help" data-i18n-html="help"></section>
 </main>
-<script src="solver.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="solver.js?v=20"></script>
+<script src="app.js?v=20"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
